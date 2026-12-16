@@ -1,6 +1,8 @@
-# shortcut CLI — AI Agent Reference
+# Shortcut CLI reference for agents
 
-Binary: `shortcut` (aliased `sc`). Rust CLI for the [Shortcut](https://shortcut.com) project management API.
+[Home](README.md) · [Workflows](docs/workflows.md) · [Configuration](docs/configuration.md) · [Template specification](STL_SPEC.md)
+
+Use the `shortcut` binary. Check the installed version with `shortcut --version` and inspect the available flags with `shortcut <command> --help`.
 
 ---
 
@@ -10,22 +12,23 @@ Binary: `shortcut` (aliased `sc`). Rust CLI for the [Shortcut](https://shortcut.
 shortcut init          # create ~/.shortcut/ config dir for current project
 shortcut config-dir    # print registered project's hashed config directory (no auth)
 shortcut login         # authenticate (prompts for token; or --token <TOKEN>)
-shortcut completions <shell>   # hidden; generate shell completions (bash|zsh|fish)
+shortcut completions bash  # also accepts zsh and fish
 ```
 
 ---
 
 ## Global Flags
 
-Apply to every command.
+The parser accepts global flags throughout the CLI. Check the command's output before scripting it.
+A write preview can still look up names or current values. Git checkout and commit run even with `--dry-run`.
 
 | Flag | Short | Effect |
 |------|-------|--------|
-| `--json` | | Raw JSON output |
+| `--json` | | JSON output |
 | `--toon` | | TOON output |
 | `--quiet` | `-q` | Suppress output; print only IDs |
-| `--format <TPL>` | | Template string output (e.g. `"{id} {name}"`) — supports dot notation `{stats.num_stories}` |
-| `--dry-run` | | Preview API request without sending |
+| `--format <TPL>` | | Template string output (e.g. `"{id} {name}"`) — supports dot notation `{stats.num_stories_total}` |
+| `--dry-run` | | Preview a supported API request without sending the write |
 | `--color` | | Force colored output |
 | `--no-color` | | Disable colored output |
 
@@ -39,10 +42,10 @@ Output mode precedence: `--json` > `--toon` > `--quiet` > `--format` > Human (de
 
 | Subcommand | Required Args | Optional Args |
 |------------|---------------|---------------|
-| `list` | | `--owner <@mention\|UUID>` `--state <name\|ID>` `--epic-id <i64>` `--type <feature\|bug\|chore>` `--label <name>` `--project-id <i64>` `--limit <N>` (default 25) `--desc` |
-| `create` | `--name <STR>` (unless `-i`) | `-i` (interactive) `--description` `--type` `--owner <csv>` `--state` `--epic-id` `--estimate` `--labels <csv>` `--group-id` `--iteration-id` `--custom-field <Key=Val>` (repeatable) `--parent-story-id` |
+| `list` | | `--owner <@mention\|UUID>` `--state <name\|ID>` `--epic-id <i64>` `--story-type <feature\|bug\|chore>` `--label <name>` `--project-id <i64>` `--limit <N>` (default 25) `--desc` |
+| `create` | `--name <STR>` (unless `-i`) | `-i` (interactive) `--description` `--story-type` `--owner <csv>` `--state` `--epic-id` `--estimate` `--labels <csv>` `--group-id` `--iteration-id` `--custom-field <Key=Val>` (repeatable) `--parent-story-id` |
 | `get` | `--id <i64>` | |
-| `update` | `--id <i64>` | `--name` `--description` or `--description-file <PATH\|->` (replaces) `--append-description <STR>` or `--append-description-file <PATH\|->` (appends as a new paragraph) `--type` `--owner <csv>` (replaces all) `--add-owner <csv>` (appends; conflicts with --owner) `--state` `--epic-id` `--estimate` `--labels <csv>` `--iteration-id` `--custom-field <Key=Val>` (repeatable) `--parent-story-id` `--unless-state <csv>` (skip if in these states) |
+| `update` | `--id <i64>` | `--name` `--description` or `--description-file <PATH\|->` (replaces) `--append-description <STR>` or `--append-description-file <PATH\|->` (appends as a new paragraph) `--story-type` `--owner <csv>` (replaces all) `--add-owner <csv>` (appends; conflicts with --owner) `--state` `--epic-id` `--estimate` `--labels <csv>` `--iteration-id` `--custom-field <Key=Val>` (repeatable) `--parent-story-id` `--unless-state <csv>` (skip if in these states) |
 | `delete` | `--id <i64>` `--confirm` | |
 | `history` | `--id <i64>` | `--limit <N>` |
 | `branch` | `--id <i64>` | `--prefix <STR>` (override type prefix) `-c`/`--checkout` |
@@ -117,11 +120,13 @@ Upload and manage workspace files (attachments). Uploads are sent as `multipart/
 | Subcommand | Required Args | Optional Args |
 |------------|---------------|---------------|
 | `list` | | `--desc` |
-| `create` | `--name <STR>` (unless `-i`) | `-i` `--description` `--state <name\|ID>` `--deadline <RFC3339>` `--owners <csv>` `--group-id <csv>` `--labels <csv>` `--objective-ids <csv i64>` `--followers <csv>` `--requested-by <@mention\|UUID>` |
+| `create` | `--name <STR>` (unless `-i`) | `-i` `--description` `--state <name\|ID>` `--deadline <RFC3339>` `--size` `--owners <csv>` `--group-id <csv>` `--labels <csv>` `--objective-ids <csv i64>` `--followers <csv>` `--requested-by <@mention\|UUID>` |
 | `get` | `--id <i64>` | |
-| `update` | `--id <i64>` | `--name` `--description` `--deadline` `--archived <bool>` `--epic-state-id <name\|ID>` `--labels <csv>` `--objective-ids <csv>` `--owner <csv>` (replaces) `--add-owner <csv>` (appends; conflicts with --owner) `--follower <csv>` `--requested-by` `--unless-state <csv>` |
+| `update` | `--id <i64>` | `--name` `--description` `--deadline` `--size` `--archived <bool>` `--epic-state-id <name\|ID>` `--labels <csv>` `--objective-ids <csv>` `--owner <csv>` (replaces) `--add-owner <csv>` (appends; conflicts with --owner) `--follower <csv>` `--requested-by` `--unless-state <csv>` |
 | `delete` | `--id <i64>` `--confirm` | |
 | `docs` | `--id <i64>` | |
+
+`--size` accepts `small`, `medium`, `large`, and `xlarge`. Use `--json` or `--toon` for full epic records from `create`, `update`, and `get`. The `list` command returns slim records. Pass `--desc` to include descriptions.
 
 #### epic comment
 
@@ -132,6 +137,19 @@ Upload and manage workspace files (attachments). Uploads are sent as `multipart/
 | `get` | `--epic-id <i64>` `--id <i64>` | |
 | `update` | `--epic-id <i64>` `--id <i64>` `--text <STR>` | |
 | `delete` | `--epic-id <i64>` `--id <i64>` | `--confirm` |
+
+---
+
+### health
+
+| Subcommand | Required Args | Optional Args |
+|------------|---------------|---------------|
+| `get` | `--epic-id <i64>` or `--objective-id <i64>` | |
+| `history` | `--epic-id <i64>` or `--objective-id <i64>` | |
+| `create` | `--epic-id <i64>` or `--objective-id <i64>`, plus `--status <STR>` | `--text <STR>` |
+| `update` | `--id <UUID>` and at least one of `--status`, `--text` | |
+
+Quote the status as `"On Track"`, `"At Risk"`, `"Off Track"`, or `"No Health"`. Use `create` to add a record. Use `update` with a health UUID from `get` or `history` to edit it. A null ID means there is no record to edit.
 
 ---
 
@@ -180,7 +198,7 @@ Upload and manage workspace files (attachments). Uploads are sent as `multipart/
 | Subcommand | Required Args | Optional Args |
 |------------|---------------|---------------|
 | `list` | | `--archived` |
-| `create` | `--name <STR>` | `--color <hex>` `--type` `--external-id` |
+| `create` | `--name <STR>` | `--color <hex>` `--category-type` `--external-id` |
 | `get` | `--id <i64>` | |
 | `update` | `--id <i64>` | `--name` `--color` `--archived <bool>` |
 | `delete` | `--id <i64>` `--confirm` | |
@@ -218,14 +236,14 @@ ID arg accepts `@mention_name` or UUID.
 
 ### doc
 
-Document IDs are UUIDs (strings), not integers.
+Document IDs are UUIDs. Content defaults to Markdown. Pass `--content-format html` for HTML input or output.
 
 | Subcommand | Required Args | Optional Args |
 |------------|---------------|---------------|
 | `list` | | |
-| `create` | `--title <STR>` | `--content <STR>` or `--content-file <PATH>` (one required) `--content-format <markdown\|html>` |
-| `get` | `--id <UUID>` | |
-| `update` | `--id <UUID>` | `--title` `--content` or `--content-file` `--content-format` |
+| `create` | `--title <STR>` and either `--content <STR>` or `--content-file <PATH>` | `--content-format <markdown\|html>` |
+| `get` | `--id <UUID>` | `--content-format <markdown\|html>` |
+| `update` | `--id <UUID>` and at least one of `--title`, `--content`, `--content-file` | `--content-format <markdown\|html>` |
 | `delete` | `--id <UUID>` `--confirm` | |
 | `link` | `--doc-id <UUID>` `--epic-id <i64>` | |
 | `unlink` | `--doc-id <UUID>` `--epic-id <i64>` | |
@@ -250,11 +268,12 @@ Read-only.
 |------------|---------------|---------------|
 | `list` | | |
 | `get` | `--id <UUID>` | |
-| `create` | `--name <STR>` | `--story-name` `--description` or `--description-file` `--type` `--owner <csv>` `--state` `--epic-id` `--estimate` `--labels <csv>` `--iteration-id` `--custom-field <Key=Val>` (repeatable) |
+| `create` | `--name <STR>` | `--story-name` `--description` or `--description-file` `--story-type` `--owner <csv>` `--state` `--epic-id` `--estimate` `--labels <csv>` `--iteration-id` `--custom-field <Key=Val>` (repeatable) |
 | `update` | `--id <UUID>` | same as create |
 | `delete` | `--id <UUID>` `--confirm` | |
-| `use` | `--id <UUID>` `--name <STR>` | `--description` or `--description-file` `--type` `--owner <csv>` `--state` `--epic-id` `--estimate` `--labels <csv>` `--iteration-id` `--custom-field <Key=Val>` |
+| `use` | `--id <UUID>` `--name <STR>` | `--description` or `--description-file` `--story-type` `--owner <csv>` `--state` `--epic-id` `--estimate` `--labels <csv>` `--iteration-id` `--custom-field <Key=Val>` |
 | `run` | `<FILE>` (positional; `-` for stdin) | `--confirm` (skip prompt) `--var <key=value>` (repeatable) `--dry-run` |
+| `sync` | `<FILE>` (positional) | `--state <PATH>` `--var <key=value>` (repeatable) `--confirm` `--prune` `--dry-run` |
 | `validate` | `<FILE>` (positional) | |
 | `init` | | `--path <DIR>` `--stdout` |
 
@@ -262,7 +281,7 @@ Read-only.
 
 ### search
 
-All subcommands share: `<QUERY>` (positional), `--page-size <N>` (default 25), `--next <TOKEN>` (pagination cursor), `--desc`.
+All searches take a positional `<QUERY>`. Use `--page-size <N>` (1–250, default 25), `--next` with a cursor or the API’s next-page URL, and `--desc` for descriptions where supported. Repeat the original query and options when paging. `--quiet` prints IDs and `--format` renders each match.
 
 | Subcommand | Scope |
 |------------|-------|
@@ -308,9 +327,9 @@ Flat command (no subcommands).
 | State resolution | `--state` accepts name (e.g. "In Progress") or numeric ID — resolved via workflow/epic-state cache |
 | Comma-separated lists | Flags like `--owner`, `--labels`, `--group-ids` accept `val1,val2` or repeated `--flag val1 --flag val2` |
 | Repeatable flags | `--custom-field`, `--description` (on task add) — must repeat: `--custom-field A=1 --custom-field B=2` |
-| `--unless-state` | story/epic update only; silently skips if entity already in named state |
+| `--unless-state` | Skip a story or epic update when the current state matches |
 | `--owner` vs `--add-owner` | `--owner` replaces all; `--add-owner` appends; mutually exclusive |
-| Deletions | require `--confirm` (unless `--dry-run`) |
+| Deletions | Most require `--confirm` for a live delete. `story task delete` takes effect immediately. |
 | Interactive mode | `story create`, `epic create`, `iteration create` support `-i` for TUI wizard (requires TTY) |
 
 ---
@@ -319,12 +338,12 @@ Flat command (no subcommands).
 
 ### story branch
 
-Generates branch name: `<type>/sc-<id>/<slugified-title>`.
+Branch names follow `<type>/sc-<id>-<slugified-title>`.
 
 ```sh
-shortcut story branch --id 12345              # feature/sc-12345/add-user-auth
+shortcut story branch --id 12345              # feature/sc-12345-add-user-auth
 shortcut story branch --id 12345 --checkout   # create + checkout
-shortcut story branch --id 12345 --prefix hotfix  # hotfix/sc-12345/...
+shortcut story branch --id 12345 --prefix hotfix  # hotfix/sc-12345-add-user-auth
 ```
 
 ### story commit
@@ -334,24 +353,25 @@ Prefixes message with `[sc-ID]`. Auto-detects story ID from branch name if `--id
 ```sh
 shortcut story commit -m "fix login redirect"              # [sc-12345] fix login redirect
 shortcut story commit --id 99 -m "fix bug"                 # [sc-99] fix bug
-shortcut story commit -m "fix" -- --no-verify              # pass extra git args
+shortcut story commit -m "fix" -- --signoff              # pass extra git args
 ```
 
 ---
 
 ## STL (Shortcut Template Language) Quick Reference
 
-YAML-based DSL for batch API mutations. Full spec: [STL_SPEC.md](STL_SPEC.md).
+Use [STL](STL_SPEC.md) for batch operations in YAML or JSON. Preview with `--dry-run`.
+A real `run` executes the operations again each time. To update the same resources, start with `sync` and keep the state file.
+Both JSON and TOON output bypass the interactive confirmation prompt. `--prune` deletes orphaned resources.
 
 ### Commands
 
 ```sh
-shortcut template validate <file>             # validate without executing
-shortcut template run <file>                  # execute (prompts for confirm)
-shortcut template run <file> --confirm        # skip confirmation prompt
-shortcut template run <file> --dry-run        # preview API calls
-shortcut template run <file> --var key=value  # pass/override variables
-shortcut template run - --confirm < file.yml  # read from stdin
+plan=examples/release-brief.shortcut.yml
+shortcut template validate "$plan"
+shortcut template run "$plan" --var release=Passkeys --dry-run
+shortcut template sync "$plan" --var release=Passkeys --dry-run
+shortcut template run - --dry-run < "$plan"
 ```
 
 ### Top-Level Keys
@@ -372,7 +392,7 @@ shortcut template run - --confirm < file.yml  # read from stdin
           story epic iter label obj  mile cat  grp  doc  proj task cmnt slink
 create      Y    Y    Y     Y    Y    Y    Y    Y    Y    Y    Y    -    -
 update      Y    Y    Y     Y    Y    Y    Y    Y    Y    Y    -    -    -
-delete      Y    Y    Y     Y    Y    Y    Y    -    Y    Y    Y    Y    Y
+delete      Y    Y    Y     Y    Y    Y    Y    -    Y    Y    Y    -    Y
 comment     Y    Y    -     -    -    -    -    -    -    -    -    -    -
 link        -    -    -     -    -    -    -    -    -    -    -    -    Y
 unlink      -    -    -     -    -    -    -    -    -    -    -    -    Y
@@ -385,14 +405,14 @@ uncheck     -    -    -     -    -    -    -    -    -    -    Y    -    -
 | Entity | Fields |
 |--------|--------|
 | story | `name*` description type owner owners state epic_id iteration_id project_id group_id estimate labels followers requested_by deadline custom_fields tasks comments story_links parent_story_id |
-| epic | `name*` description state deadline owners followers requested_by labels objective_ids milestone_id group_ids planned_start_date |
+| epic | `name*` description state deadline size owners followers requested_by labels objective_ids milestone_id group_id group_ids planned_start_date |
 | iteration | `name*` `start_date*` `end_date*` description followers labels group_ids |
 | label | `name*` color description |
 | objective | `name*` description categories |
 | milestone | `name*` description categories state |
 | category | `name*` color type description |
 | group | `name*` description member_ids mention_name workflow_ids |
-| document | `name*` content content_file |
+| document | `name*` content content_file content_format |
 | project | `name*` description team_id abbreviation color |
 | task | `description*` story_id complete owners |
 | comment | story_id epic_id text text_file |
@@ -489,7 +509,7 @@ operations:
         └── cache/
             ├── epic_state_cache.json   # state name -> ID
             ├── member_cache.json       # @mention -> UUID
-            └── workflow_cache.json     # workflow state data
+            └── workflow_state_cache.json # workflow state data
 ```
 
 - Project discovery walks up from cwd to find registered project

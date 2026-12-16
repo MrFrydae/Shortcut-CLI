@@ -1,368 +1,124 @@
-# shortcut — Shortcut CLI
+<h1 align="center">Shortcut CLI</h1>
 
-[![CI](https://github.com/MrFrydae/Shortcut-CLI/actions/workflows/ci.yml/badge.svg)](https://github.com/MrFrydae/Shortcut-CLI/actions/workflows/ci.yml)
-[![Release](https://github.com/MrFrydae/Shortcut-CLI/actions/workflows/release.yml/badge.svg)](https://github.com/MrFrydae/Shortcut-CLI/actions/workflows/release.yml)
-[![Renovate enabled](https://img.shields.io/badge/Renovate-enabled-brightgreen?logo=renovatebot)](https://github.com/renovatebot/renovate)
-[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
-[![Homebrew](https://img.shields.io/badge/Homebrew-MrFrydae%2Ftap-orange.svg)](https://github.com/MrFrydae/homebrew-tap)
+<p align="center">
+  Find a story, start a Git branch, and share a release update from your terminal.
+</p>
 
-A fast, ergonomic command-line interface for the [Shortcut](https://shortcut.com) project management API.
+<p align="center">
+  <a href="https://github.com/MrFrydae/Shortcut-CLI/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/MrFrydae/Shortcut-CLI/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/MrFrydae/Shortcut-CLI/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/MrFrydae/Shortcut-CLI?color=7357d6"></a>
+  <a href="https://github.com/MrFrydae/homebrew-tap"><img alt="Homebrew tap" src="https://img.shields.io/badge/Homebrew-MrFrydae%2Ftap-e69935"></a>
+  <a href="LICENSE"><img alt="License AGPL-3.0" src="https://img.shields.io/badge/License-AGPL--3.0-087c76"></a>
+</p>
 
-## Highlights
+<p align="center">
+  <a href="#get-started">Get started</a> ·
+  <a href="docs/workflows.md">Workflows</a> ·
+  <a href="#command-guide">Commands</a> ·
+  <a href="STL_SPEC.md">Templates</a> ·
+  <a href="docs/development.md">Contributing</a>
+</p>
 
-- **Full API coverage** — stories, epics, iterations, labels, objectives, categories, groups, projects, documents, custom fields, and more
-- **Interactive wizards** — `login` prompts for your token; story/epic creation walks you through required fields
-- **Git integration** — generate branch names from stories and create commits prefixed with `[sc-ID]`
-- **Shortcut Template Language (STL)** — declare stories, epics, and tasks in YAML and apply them in one command
-- **Flexible output** — `--json`, `--toon`, `--quiet`, `--format "{id} {name}"`, `--dry-run`, and color control
-- **Local caching** — workspace members, epic states, and workflow data are cached and refreshed on miss
-- **Per-project config** — each project directory gets its own token and cache under `~/.shortcut/`
-- **Secure token storage** — API tokens are written with `0600` permissions
+<p align="center">
+  <a href="docs/workflows.md#take-a-story-from-search-to-commit"><img src="docs/terminal.svg" width="840" alt="Search for login, print the branch bug/sc-482-fix-the-login-redirect, and preview a two-point estimate for story 482. Follow the link for copyable commands."></a>
+</p>
 
-## Dependency Updates
+`shortcut` is a Rust CLI for the [Shortcut REST API v3](https://developer.shortcut.com/api/rest/v3).
+Use interactive prompts to create stories and epics, pipe search results into a script, or
+describe a repeatable rollout in YAML. Each project can use its own Shortcut workspace.
 
-Dependency updates are managed by Renovate using `.github/renovate.json5`:
+## Get started
 
-- Weekly update window (early Monday morning) to keep noise low
-- Grouped non-major updates for Cargo crates and GitHub Actions
-- Automatic merge for safe patch/minor updates
-- Major updates require manual dashboard approval
-- Weekly lockfile maintenance and separate security alert handling
-
-## Installation
+Install with Homebrew on macOS or Linux.
 
 ```sh
 brew tap MrFrydae/tap
 brew install shortcut
 ```
 
-## Quick Start
+You can also [download a binary](https://github.com/MrFrydae/Shortcut-CLI/releases/latest)
+for ARM64 or x86-64. This guide follows the source tree. To try changes ahead of the
+latest release, run `cargo install --locked --path .` from a [local checkout](docs/development.md).
+
+From your project directory, run the commands below. Paste a
+[Shortcut API token](https://app.shortcut.com/settings/account/api-tokens)
+at the hidden login prompt.
 
 ```sh
-shortcut init                  # Set up config directory for the current project
-shortcut login                 # Authenticate with your Shortcut API token
-shortcut story list            # List stories in your workspace
-shortcut story create          # Create a story (interactive)
-shortcut search stories "bug"  # Search across stories
+shortcut init
+shortcut login
+shortcut story list --limit 5
 ```
 
-## Commands
+Try `shortcut story create -i` for a guided walkthrough, or
+[configure a CI job](docs/configuration.md#authenticate-in-ci) with `SHORTCUT_API_TOKEN`.
 
-| Command | Subcommands | Description |
-|---|---|---|
-| `init` | — | Initialize `~/.shortcut/` directory for token and cache storage |
-| `config-dir` | — | Print the current project's hashed config directory, without authentication |
-| `login` | — | Authenticate with your Shortcut API token |
-| `story` | `list` `create` `get` `update` `delete` `task` `link` `comment` `file` `history` `branch` `commit` | Full story management with tasks, links, comments, file uploads, git integration |
-| `file` | `upload` `list` `get` `update` `delete` | Upload files/screenshots (optionally attaching and embedding them in a story) and manage workspace files |
-| `epic` | `list` `create` `get` `update` `delete` `comment` `docs` | Manage epics with comments and linked docs |
-| `iteration` | `list` `create` `get` `update` `delete` `stories` | Manage iterations and view their stories |
-| `label` | `list` `create` `get` `update` `delete` `stories` `epics` | Manage labels and view associated entities |
-| `objective` | `list` `create` `get` `update` `delete` `epics` | Manage objectives and their epics |
-| `category` | `list` `create` `get` `update` `delete` `milestones` `objectives` | Manage categories |
-| `project` | `list` `create` `get` `update` `delete` `stories` | Manage projects and view their stories |
-| `group` | `list` `create` `get` `update` `stories` | Manage groups (teams) and view their stories |
-| `doc` | `list` `create` `get` `update` `delete` `link` `unlink` `epics` | Manage documents with linking support |
-| `custom-field` | `list` `get` | View custom field definitions |
-| `template` | `list` `create` `get` `update` `delete` `use` `run` `sync` `validate` `init` | Entity templates and STL execution |
-| `search` | `all` `stories` `epics` `iterations` `milestones` `objectives` `documents` | Search across Shortcut entities |
-| `member` | — | List or look up workspace members by UUID or @mention |
-| `workflow` | — | List workflows or view a workflow's states |
+## Preview a release update
 
-Run `shortcut <command> --help` for full flag documentation.
-
-## File Uploads
-
-Upload screenshots or other files, attach them to a story, and get ready-to-paste markdown:
+Suppose the rollout has grown and the team is waiting for a review. Estimate the
+effort on the epic and preview the note that explains the risk.
 
 ```sh
-# Upload and attach to story 123
-shortcut story file upload --story-id 123 mockup-a.png mockup-b.png
-
-# Print markdown snippets (![name](url) for images, [name](url) otherwise)
-shortcut file upload --story-id 123 --markdown mockup-a.png
-
-# Attach and append the images to the story description in one step
-shortcut story file upload --story-id 123 --embed mockup-a.png mockup-b.png
-
-# Replace or append to a description from a file (or `-` for stdin)
-shortcut story update --id 123 --description-file description.md
-shortcut story update --id 123 --append-description-file notes.md
+shortcut epic update --id 73 --size large --dry-run
+shortcut health create --epic-id 73 --status "At Risk" \
+  --text "Waiting for review" --dry-run
 ```
 
-Files are uploaded in batches of 4 per request. Use `--dry-run` to preview the requests.
+The second command shows exactly what would be sent.
 
-## Git Integration
+```text
+[dry-run] POST /api/v3/epics/73/health
+{
+  "status": "At Risk",
+  "text": "Waiting for review"
+}
+```
 
-`story branch` generates a branch name from a story's type and title. `story commit` prefixes your message with the Shortcut story ID.
+Use your own epic ID and remove `--dry-run` to publish. Each new health record
+adds to the history. To correct an earlier note, [edit it by UUID](docs/workflows.md#report-epic-and-objective-health).
+
+## Turn a checklist into a template
+
+The [release brief](examples/release-brief.shortcut.yml) creates a medium-sized epic,
+then puts its returned ID in a Markdown document with rollout and rollback questions.
+From this repository, validate and preview both requests without creating anything.
 
 ```sh
-# Generate a branch name from story 12345
-shortcut story branch --id 12345
-# feature/sc-12345/add-user-authentication
-
-# Create and checkout the branch
-shortcut story branch --id 12345 --checkout
-
-# Override the type prefix
-shortcut story branch --id 12345 --prefix hotfix
-
-# Commit with auto-detected story ID from branch name
-shortcut story commit -m "fix login redirect"
-# [sc-12345] fix login redirect
-
-# Explicit story ID
-shortcut story commit --id 12345 -m "fix login redirect"
-
-# Pass extra args to git commit
-shortcut story commit -m "fix login redirect" -- --no-verify
+shortcut template validate examples/release-brief.shortcut.yml
+shortcut template run examples/release-brief.shortcut.yml --var release=Passkeys --dry-run
 ```
 
-## Output Options
+Use `template run` for a fresh set of resources each time. For a plan you'll revise,
+[start with `template sync`](docs/workflows.md#reuse-a-release-plan) so future edits
+target the same records.
 
-Every command supports these global flags:
+## Command guide
 
-| Flag | Effect |
-|---|---|
-| `--json` | Output raw JSON instead of human-readable text |
-| `--toon` | Output TOON instead of human-readable text |
-| `--quiet` / `-q` | Suppress output; print only IDs |
-| `--format <TPL>` | Format output using a template string (e.g. `"{id} {name}"`) |
-| `--dry-run` | Preview the API request without sending it |
-| `--color` | Force colored output |
-| `--no-color` | Disable colored output |
+| I want to… | Start here |
+| --- | --- |
+| Find work across the workspace | [`search all`, `search stories`, `search documents`](docs/workflows.md#search-and-page-through-results) |
+| Work on a story, task, comment, or link | [`story`, `story branch`, `story commit`](docs/workflows.md#take-a-story-from-search-to-commit) |
+| Attach a screenshot or import notes | [`file`, `story file`, `story update`](docs/workflows.md#attach-files-and-append-notes) |
+| Plan a release and track risk | [`epic`, `objective`, `health`](docs/workflows.md#report-epic-and-objective-health), `iteration` |
+| Write a brief and link it to an epic | [`doc`, `epic docs`](docs/workflows.md#publish-and-link-documents) |
+| Discover people, teams, and states | `member`, `group`, `workflow` |
+| Organize and classify work | `project`, `category`, `label`, `custom-field` |
+| Automate a report | [`--json`, `--toon`, `--quiet`, `--format`](docs/workflows.md#choose-an-output-format) |
+| Find the current project's credentials and cache | [`init`, `login`, `config-dir`](docs/configuration.md) |
 
-Output mode precedence: `--json` > `--toon` > `--quiet` > `--format` > Human (default).
+Run `shortcut --help` to explore, or `shortcut story update --help` for a specific command.
 
-```sh
-shortcut story list --json
-shortcut story list --toon
-shortcut story list --quiet
-shortcut story list --format "{id} - {name} ({type})"
-shortcut story create --dry-run
-```
+> [!IMPORTANT]
+> **Sending HTML?** Document commands now default to Markdown. Add `--content-format html`
+> to HTML reads and writes, or set `content_format: html` in a template.
+> See the [document examples](docs/workflows.md#publish-and-link-documents).
 
-### Story JSON / TOON output
+## Documentation
 
-`story get`, `story create`, `story update`, and `story list` emit the full API
-story object in `--json` and `--toon` modes (including `group_id`,
-`iteration_id`, `app_url`, `story_links`, `label_ids`, `custom_fields`, and
-timestamps), so a script can verify a write without a second lookup. On top of
-the raw object:
+- [Workflow recipes](docs/workflows.md) cover Git, pagination, reporting, documents, and templates.
+- [Configuration](docs/configuration.md) covers tokens, Git worktrees, shell completions, and recovery.
+- [Command reference for agents](AI-INSTRUCTIONS.md) lists flags, identifiers, and output conventions.
+- [Shortcut Template Language](STL_SPEC.md) includes a [JSON Schema](stl-schema.json) and [runnable examples](examples/).
+- [Development guide](docs/development.md) explains the build, tests, API client, and releases.
 
-- `labels` is a list of label names; the full label objects are in `label_details`.
-- `pull_requests[].status` is `merged`, `closed`, `draft`, or `open`.
-- `custom_fields[]` entries carry `field_id`, `value_id`, `value`, and a resolved `field_name`.
-- Optional fields are always present (`null` or `[]`), so the key set is stable.
-
-## Authentication via Environment Variable
-
-For CI/non-interactive environments, you can authenticate with:
-
-```sh
-export SHORTCUT_API_TOKEN="<your-token>"
-shortcut story list
-```
-
-`SHORTCUT_API_TOKEN` takes precedence over a stored project token file.
-
-## Find the Config Directory and Recover a Saved Token
-
-Run `shortcut config-dir` from the project where you previously ran `shortcut init`
-or `shortcut login`, or from any subdirectory of that project:
-
-```sh
-shortcut config-dir
-# /Users/you/.shortcut/projects/0123456789abcdef
-```
-
-The output is a single absolute directory path followed by a newline, with no
-label or color codes. The example hash is illustrative; the command returns your
-project's actual directory. `--quiet` produces the same path.
-
-To inspect the directory or read your saved token in a local terminal (Bash/Zsh):
-
-```sh
-# List the token and cache files
-config_dir=$(shortcut config-dir) && ls -la "$config_dir"
-
-# Display your saved API token; keep the output private
-config_dir=$(shortcut config-dir) && cat "$config_dir/token"
-
-# Get just the token file's path, without displaying its contents
-shortcut config-dir --format '{token_path}'
-```
-
-The `token` file contains the API token in plain text, with `0600` permissions on
-Unix. `config-dir` only reports paths: it does not read or print the token, check
-its validity, contact the API, or create or modify configuration. It works even
-when the token is missing, expired, or unreadable. `--dry-run` returns the same
-paths because this command makes no changes.
-
-For scripts, use `--json` or `--toon` to return an object with `config_dir`,
-`token_path`, and `cache_dir`. The same fields are available to `--format`:
-
-```sh
-shortcut config-dir --json
-# {
-#   "cache_dir": "/Users/you/.shortcut/projects/0123456789abcdef/cache",
-#   "config_dir": "/Users/you/.shortcut/projects/0123456789abcdef",
-#   "token_path": "/Users/you/.shortcut/projects/0123456789abcdef/token"
-# }
-shortcut config-dir --format '{config_dir}'
-```
-
-Directory selection follows the same rules as API commands:
-
-- From a subdirectory, it uses the nearest registered ancestor.
-- Linked Git worktrees use their own registration when present, otherwise the
-  main checkout's registration (including registered ancestors of that checkout),
-  then a registered ancestor above the worktree.
-- The 16-character directory name is a 64-bit FNV-1a hash of the canonical
-  project path, not of your token. Symbolic links resolve to the same canonical
-  path; moving a project can change which hash is found.
-
-If no registration is found, the command exits with status 1 and prints an error
-to stderr, leaving stdout empty. For recovery, run it from the original project
-location or a checkout that shares its registration. Running `init` at a new
-location creates a new directory; it does not recover the old token. Existing
-directories can also be inspected under `~/.shortcut/projects/`.
-
-If the reported directory has no `token` file, no token is saved there. A token
-provided only through `SHORTCUT_API_TOKEN` is not saved automatically; that
-variable overrides file-based authentication but does not affect `config-dir`.
-Use `shortcut login` to save a token when needed.
-
-## STL (Shortcut Template Language)
-
-Declare stories, epics, and related entities in a `.shortcut.yml` file and apply them in one command.
-
-```yaml
-version: 1
-
-meta:
-  description: Sprint kickoff stories
-
-vars:
-  sprint_name: "Sprint 42"
-  team_epic: "Backend Improvements"
-
-operations:
-  - action: create
-    entity: epic
-    alias: epic
-    fields:
-      name: "$var(team_epic)"
-
-  - action: create
-    entity: story
-    alias: parent
-    fields:
-      epic_id: "$ref(epic)"
-      name: "Design API schema for $var(sprint_name)"
-      type: feature
-      description: >
-        Draft the OpenAPI spec for the new endpoints
-        and get sign-off from the team before implementation.
-
-  - action: create
-    entity: story
-    alias: tasks
-    repeat:
-      - name: "Implement endpoint scaffolding"
-        type: feature
-        tasks:
-          - description: "Create route handlers"
-          - description: "Add request validation"
-      - name: "Write integration tests"
-        type: chore
-    fields:
-      parent_story_id: "$ref(parent)"
-```
-
-```sh
-shortcut template validate my-template.shortcut.yml   # Validate without executing
-shortcut template run my-template.shortcut.yml         # Execute the template
-shortcut template run my-template.shortcut.yml --dry-run  # Preview API calls
-shortcut template sync my-template.shortcut.yml --confirm  # Reconcile template with prior state
-shortcut template sync my-template.shortcut.yml --prune --confirm  # Also delete orphans from state
-```
-
-**Features:** variables (`$var()`), cross-operation references (`$ref()`), repeat blocks for batch creation, parent/child story relationships, inline tasks, block scalar descriptions, and configurable error handling (`on_error: continue`).
-
-See [STL_SPEC.md](STL_SPEC.md) for the full specification.
-
-<details>
-<summary><strong>Configuration</strong></summary>
-
-All config lives under `~/.shortcut/`, with per-project directories keyed by path hash:
-
-```
-~/.shortcut/
-└── projects/
-    └── <hash>/
-        ├── token                       # API token (chmod 0600)
-        └── cache/
-            ├── epic_state_cache.json   # state name → ID mapping
-            └── member_cache.json       # @mention → UUID mapping
-```
-
-- **Project discovery** walks up from the current directory to find a registered project, so `shortcut` works from any subdirectory. In a linked Git worktree, it uses the main checkout's token and cache when the worktree has no registration of its own. Running `shortcut init` or `shortcut login` from an unregistered worktree registers the main checkout.
-- **Find storage paths** with `shortcut config-dir`; see [token recovery examples](#find-the-config-directory-and-recover-a-saved-token).
-- **Caches** are populated automatically on first use and refreshed on cache miss.
-
-</details>
-
-<details>
-<summary><strong>Shell Completions</strong></summary>
-
-Generate completion scripts with the hidden `completions` command:
-
-```sh
-# Bash
-shortcut completions bash > ~/.local/share/bash-completion/completions/shortcut
-
-# Zsh
-shortcut completions zsh > ~/.zfunc/_shortcut
-
-# Fish
-shortcut completions fish > ~/.config/fish/completions/shortcut.fish
-```
-
-</details>
-
-<details>
-<summary><strong>Development</strong></summary>
-
-```sh
-cargo build          # Build
-cargo test           # Run tests
-cargo fmt --check    # Check formatting
-cargo clippy         # Lint
-```
-
-The API client is auto-generated at compile time from `spec/shortcut.openapi.json` using [progenitor](https://github.com/oxidecomputer/progenitor).
-
-</details>
-
-## Releasing
-
-Use the release helper script to cut a new semver release with one command:
-
-```sh
-scripts/release.sh 0.0.12
-```
-
-What it does:
-
-- Updates the package `version` in `Cargo.toml`
-- Regenerates `Cargo.lock` and verifies it includes the new `shortcut-cli` version
-- Runs `cargo build --locked --release` locally
-- Commits `Cargo.toml` + `Cargo.lock` and pushes `main`
-- Triggers CI on `main`; release runs only after CI succeeds
-- Release workflow extracts `v<version>` from `Cargo.toml`, creates the tag, and publishes artifacts from the CI run
-- Publishes detailed release notes listing all non-merge commits since the previous release tag
-
-## License
-
-[AGPL-3.0](LICENSE)
+Licensed under the [GNU Affero General Public License v3.0](LICENSE).
