@@ -1,0 +1,36 @@
+# Shortcut Template Language (STL) v1
+# Validate: shortcut template validate examples/release-brief.shortcut.yml
+# Preview:  shortcut template run examples/release-brief.shortcut.yml --dry-run
+# Docs:     https://github.com/MrFrydae/Shortcut-CLI/blob/main/STL_SPEC.md
+
+version: 1
+vars:
+  release: "Passkey sign-in"
+  size: medium
+
+operations:
+  - action: create
+    entity: epic
+    alias: rollout
+    fields:
+      name: "Roll out $var(release)"
+      size: "$var(size)"
+
+  - action: create
+    entity: document
+    alias: brief
+    fields:
+      name: "$var(release) release brief"
+      content_format: markdown
+      content: |
+        # $var(release)
+
+        Tracking epic: sc-$ref(rollout)
+
+        ## Rollout
+        - Who gets access first?
+        - How will we measure adoption?
+
+        ## Rollback
+        - Who can pause the rollout?
+        - What would trigger a rollback?

@@ -9,6 +9,14 @@ pub async fn run(
     client: &api::Client,
     out: &OutputConfig,
 ) -> Result<(), Box<dyn Error>> {
+    if out.is_dry_run() {
+        let path = if desc {
+            "/api/v3/epics?includes_description=true"
+        } else {
+            "/api/v3/epics"
+        };
+        return out.dry_run_request::<()>("GET", path, None);
+    }
     let mut req = client.list_epics();
     if desc {
         req = req.includes_description(true);
@@ -19,16 +27,19 @@ pub async fn run(
         .map_err(|e| format!("Failed to list epics: {}", crate::api::format_api_error(&e)))?;
 
     if out.is_machine_readable() {
-        let json: Vec<serde_json::Value> = epics
-            .iter()
-            .map(|e| serde_json::json!({"id": e.id, "name": e.name}))
-            .collect();
-        out_println!(out, "{}", serde_json::to_string_pretty(&json)?);
+        out_println!(out, "{}", serde_json::to_string_pretty(&*epics)?);
         return Ok(());
     }
     if out.is_quiet() {
         for epic in epics.iter() {
             out_println!(out, "{}", epic.id);
+        }
+        return Ok(());
+    }
+
+    if let Some(template) = out.format_template() {
+        for epic in epics.iter() {
+            out_println!(out, "{}", crate::output::format_template(template, epic)?);
         }
         return Ok(());
     }

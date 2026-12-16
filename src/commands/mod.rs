@@ -6,6 +6,7 @@ pub mod doc;
 pub mod epic;
 pub mod file;
 pub mod group;
+pub mod health;
 pub mod init;
 pub mod iteration;
 pub mod label;

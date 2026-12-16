@@ -34,6 +34,9 @@ pub enum DocAction {
         /// The document UUID
         #[arg(long)]
         id: String,
+        /// Format to retrieve and display (markdown or html)
+        #[arg(long, default_value = "markdown")]
+        content_format: api::types::GetDocContentFormat,
     },
     /// Update a document
     Update(Box<update::UpdateArgs>),
@@ -80,7 +83,7 @@ pub async fn run(
     match &args.action {
         DocAction::List => list::run(client, out).await,
         DocAction::Create(create_args) => create::run(create_args, client, out).await,
-        DocAction::Get { id } => get::run(id, client, out).await,
+        DocAction::Get { id, content_format } => get::run(id, *content_format, client, out).await,
         DocAction::Update(update_args) => update::run(update_args, client, out).await,
         DocAction::Delete { id, confirm } => delete::run(id, *confirm, client, out).await,
         DocAction::Link { doc_id, epic_id } => link::run(doc_id, *epic_id, client, out).await,

@@ -44,16 +44,22 @@ pub struct SearchQueryArgs {
     pub query: String,
 
     /// Results per page (1-250)
-    #[arg(long, default_value = "25")]
+    #[arg(long, default_value = "25", value_parser = clap::value_parser!(i64).range(1..=250))]
     pub page_size: i64,
 
-    /// Next page cursor token
+    /// Next page cursor or the next URL from a search response
     #[arg(long)]
     pub next: Option<String>,
 
     /// Include descriptions in output
     #[arg(long, visible_alias = "descriptions")]
     pub desc: bool,
+}
+
+impl SearchQueryArgs {
+    fn next_token(&self) -> Result<Option<String>, String> {
+        self.next.as_deref().map(helpers::next_token).transpose()
+    }
 }
 
 pub async fn run(

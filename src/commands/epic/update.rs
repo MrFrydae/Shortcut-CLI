@@ -31,6 +31,10 @@ pub struct UpdateArgs {
     #[arg(long)]
     pub deadline: Option<String>,
 
+    /// Effort estimate (small, medium, large, xlarge)
+    #[arg(long)]
+    pub size: Option<api::types::UpdateEpicSize>,
+
     /// Whether the epic is archived
     #[arg(long)]
     pub archived: Option<bool>,
@@ -165,89 +169,28 @@ pub async fn run(
         None => None,
     };
 
+    let body: api::types::UpdateEpic = api::types::UpdateEpic::builder()
+        .name(name)
+        .description(description)
+        .deadline(deadline)
+        .size(args.size)
+        .epic_state_id(resolved_state_id)
+        .owner_ids(owner_ids)
+        .follower_ids(follower_ids)
+        .requested_by_id(requested_by_id)
+        .labels(labels)
+        .archived(args.archived)
+        .objective_ids(args.objective_ids.clone())
+        .try_into()?;
+
     if out.is_dry_run() {
-        let mut body = serde_json::Map::new();
-        if let Some(name) = &args.name {
-            body.insert("name".into(), serde_json::json!(name));
-        }
-        if let Some(desc) = &args.description {
-            body.insert("description".into(), serde_json::json!(desc));
-        }
-        if let Some(dl) = &args.deadline {
-            body.insert("deadline".into(), serde_json::json!(dl));
-        }
-        if let Some(archived) = args.archived {
-            body.insert("archived".into(), serde_json::json!(archived));
-        }
-        if let Some(state_id) = resolved_state_id {
-            body.insert("epic_state_id".into(), serde_json::json!(state_id));
-        }
-        if !args.labels.is_empty() {
-            body.insert(
-                "labels".into(),
-                serde_json::json!(
-                    args.labels
-                        .iter()
-                        .map(|n| serde_json::json!({"name": n}))
-                        .collect::<Vec<_>>()
-                ),
-            );
-        }
-        if !args.objective_ids.is_empty() {
-            body.insert(
-                "objective_ids".into(),
-                serde_json::json!(args.objective_ids),
-            );
-        }
-        if !owner_ids.is_empty() {
-            body.insert("owner_ids".into(), serde_json::json!(owner_ids));
-        }
-        if !follower_ids.is_empty() {
-            body.insert("follower_ids".into(), serde_json::json!(follower_ids));
-        }
-        if let Some(req_id) = &requested_by_id {
-            body.insert("requested_by_id".into(), serde_json::json!(req_id));
-        }
-        let body = serde_json::Value::Object(body);
         return out.dry_run_request("PUT", &format!("/api/v3/epics/{}", args.id), Some(&body));
     }
 
     let epic = client
         .update_epic()
         .epic_public_id(args.id)
-        .body_map(|mut b| {
-            if let Some(name) = name {
-                b = b.name(Some(name));
-            }
-            if let Some(desc) = description {
-                b = b.description(Some(desc));
-            }
-            if let Some(dl) = deadline {
-                b = b.deadline(Some(dl));
-            }
-            if let Some(archived) = args.archived {
-                b = b.archived(Some(archived));
-            }
-            if let Some(state_id) = resolved_state_id {
-                b = b.epic_state_id(Some(state_id));
-            }
-            if !labels.is_empty() {
-                b = b.labels(labels);
-            }
-            if !args.objective_ids.is_empty() {
-                b = b.objective_ids(args.objective_ids.clone());
-            }
-            if !owner_ids.is_empty() {
-                b = b.owner_ids(owner_ids.clone());
-            }
-            if !follower_ids.is_empty() {
-                b = b.follower_ids(follower_ids.clone());
-            }
-            if let Some(req_id) = requested_by_id {
-                b = b.requested_by_id(Some(req_id));
-            }
-            b
-        })
+        .body(body)
         .send()
         .await
         .map_err(|e| {
@@ -257,12 +200,7 @@ pub async fn run(
             )
         })?;
 
-    if out.is_quiet() {
-        out_println!(out, "{}", epic.id);
-        return Ok(());
-    }
-    out_println!(out, "Updated epic {} - {}", epic.id, epic.name);
-    Ok(())
+    super::helpers::print_write_result(&epic, "Updated", out)
 }
 
 fn output_skipped(

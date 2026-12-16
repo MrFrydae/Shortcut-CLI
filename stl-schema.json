@@ -7,6 +7,7 @@
   "required": ["version", "operations"],
   "additionalProperties": false,
   "properties": {
+    "$schema": { "type": "string", "description": "Optional schema URL or path for editor support." },
     "version": {
       "const": 1,
       "description": "STL format version. Must be 1."
@@ -151,6 +152,7 @@
       "properties": {
         "name": { "$ref": "#/$defs/stringOrExpr" },
         "description": { "$ref": "#/$defs/stringOrExpr" },
+        "size": { "$ref": "#/$defs/stringOrExpr", "description": "small, medium, large or xlarge" },
         "state": { "$ref": "#/$defs/stringOrExpr" },
         "deadline": { "$ref": "#/$defs/stringOrExpr" },
         "owners": { "$ref": "#/$defs/arrayOfStringOrExpr" },
@@ -159,6 +161,7 @@
         "labels": { "$ref": "#/$defs/arrayOfStringOrExpr" },
         "objective_ids": { "type": "array", "items": { "$ref": "#/$defs/integerOrExpr" } },
         "milestone_id": { "$ref": "#/$defs/integerOrExpr" },
+        "group_id": { "$ref": "#/$defs/stringOrExpr" },
         "group_ids": { "$ref": "#/$defs/arrayOfStringOrExpr" },
         "planned_start_date": { "$ref": "#/$defs/stringOrExpr" }
       }
@@ -224,7 +227,8 @@
       "properties": {
         "name": { "$ref": "#/$defs/stringOrExpr" },
         "content": { "$ref": "#/$defs/stringOrExpr" },
-        "content_file": { "$ref": "#/$defs/stringOrExpr" }
+        "content_file": { "$ref": "#/$defs/stringOrExpr" },
+        "content_format": { "$ref": "#/$defs/stringOrExpr", "description": "markdown (default) or html" }
       }
     },
     "projectFieldProps": {
@@ -575,15 +579,19 @@
         },
 
         {
-          "description": "Conditional field validation: apply entity-specific field schemas based on action+entity.",
+          "description": "For repeated creates, shared fields can be partial because each entry supplies its own overrides.",
           "allOf": [
             {
               "if": { "properties": { "action": { "const": "create" }, "entity": { "const": "story" } } },
               "then": {
-                "properties": {
-                  "fields": { "$ref": "#/$defs/storyCreateFields" },
-                  "repeat": { "items": { "$ref": "#/$defs/storyRepeatEntry" } }
-                }
+                "if": { "required": ["repeat"] },
+                "then": {
+                  "properties": {
+                    "fields": { "$ref": "#/$defs/storyUpdateFields" },
+                    "repeat": { "items": { "$ref": "#/$defs/storyRepeatEntry" } }
+                  }
+                },
+                "else": { "required": ["fields"], "properties": { "fields": { "$ref": "#/$defs/storyCreateFields" } } }
               }
             },
             {
@@ -598,10 +606,14 @@
             {
               "if": { "properties": { "action": { "const": "create" }, "entity": { "const": "epic" } } },
               "then": {
-                "properties": {
-                  "fields": { "$ref": "#/$defs/epicCreateFields" },
-                  "repeat": { "items": { "$ref": "#/$defs/epicRepeatEntry" } }
-                }
+                "if": { "required": ["repeat"] },
+                "then": {
+                  "properties": {
+                    "fields": { "$ref": "#/$defs/epicUpdateFields" },
+                    "repeat": { "items": { "$ref": "#/$defs/epicRepeatEntry" } }
+                  }
+                },
+                "else": { "required": ["fields"], "properties": { "fields": { "$ref": "#/$defs/epicCreateFields" } } }
               }
             },
             {
@@ -616,10 +628,14 @@
             {
               "if": { "properties": { "action": { "const": "create" }, "entity": { "const": "iteration" } } },
               "then": {
-                "properties": {
-                  "fields": { "$ref": "#/$defs/iterationCreateFields" },
-                  "repeat": { "items": { "$ref": "#/$defs/iterationRepeatEntry" } }
-                }
+                "if": { "required": ["repeat"] },
+                "then": {
+                  "properties": {
+                    "fields": { "$ref": "#/$defs/iterationUpdateFields" },
+                    "repeat": { "items": { "$ref": "#/$defs/iterationRepeatEntry" } }
+                  }
+                },
+                "else": { "required": ["fields"], "properties": { "fields": { "$ref": "#/$defs/iterationCreateFields" } } }
               }
             },
             {
@@ -634,10 +650,14 @@
             {
               "if": { "properties": { "action": { "const": "create" }, "entity": { "const": "label" } } },
               "then": {
-                "properties": {
-                  "fields": { "$ref": "#/$defs/labelCreateFields" },
-                  "repeat": { "items": { "$ref": "#/$defs/labelRepeatEntry" } }
-                }
+                "if": { "required": ["repeat"] },
+                "then": {
+                  "properties": {
+                    "fields": { "$ref": "#/$defs/labelUpdateFields" },
+                    "repeat": { "items": { "$ref": "#/$defs/labelRepeatEntry" } }
+                  }
+                },
+                "else": { "required": ["fields"], "properties": { "fields": { "$ref": "#/$defs/labelCreateFields" } } }
               }
             },
             {
@@ -652,10 +672,14 @@
             {
               "if": { "properties": { "action": { "const": "create" }, "entity": { "const": "objective" } } },
               "then": {
-                "properties": {
-                  "fields": { "$ref": "#/$defs/objectiveCreateFields" },
-                  "repeat": { "items": { "$ref": "#/$defs/objectiveRepeatEntry" } }
-                }
+                "if": { "required": ["repeat"] },
+                "then": {
+                  "properties": {
+                    "fields": { "$ref": "#/$defs/objectiveUpdateFields" },
+                    "repeat": { "items": { "$ref": "#/$defs/objectiveRepeatEntry" } }
+                  }
+                },
+                "else": { "required": ["fields"], "properties": { "fields": { "$ref": "#/$defs/objectiveCreateFields" } } }
               }
             },
             {
@@ -670,10 +694,14 @@
             {
               "if": { "properties": { "action": { "const": "create" }, "entity": { "const": "milestone" } } },
               "then": {
-                "properties": {
-                  "fields": { "$ref": "#/$defs/milestoneCreateFields" },
-                  "repeat": { "items": { "$ref": "#/$defs/milestoneRepeatEntry" } }
-                }
+                "if": { "required": ["repeat"] },
+                "then": {
+                  "properties": {
+                    "fields": { "$ref": "#/$defs/milestoneUpdateFields" },
+                    "repeat": { "items": { "$ref": "#/$defs/milestoneRepeatEntry" } }
+                  }
+                },
+                "else": { "required": ["fields"], "properties": { "fields": { "$ref": "#/$defs/milestoneCreateFields" } } }
               }
             },
             {
@@ -688,10 +716,14 @@
             {
               "if": { "properties": { "action": { "const": "create" }, "entity": { "const": "category" } } },
               "then": {
-                "properties": {
-                  "fields": { "$ref": "#/$defs/categoryCreateFields" },
-                  "repeat": { "items": { "$ref": "#/$defs/categoryRepeatEntry" } }
-                }
+                "if": { "required": ["repeat"] },
+                "then": {
+                  "properties": {
+                    "fields": { "$ref": "#/$defs/categoryUpdateFields" },
+                    "repeat": { "items": { "$ref": "#/$defs/categoryRepeatEntry" } }
+                  }
+                },
+                "else": { "required": ["fields"], "properties": { "fields": { "$ref": "#/$defs/categoryCreateFields" } } }
               }
             },
             {
@@ -706,10 +738,14 @@
             {
               "if": { "properties": { "action": { "const": "create" }, "entity": { "const": "group" } } },
               "then": {
-                "properties": {
-                  "fields": { "$ref": "#/$defs/groupCreateFields" },
-                  "repeat": { "items": { "$ref": "#/$defs/groupRepeatEntry" } }
-                }
+                "if": { "required": ["repeat"] },
+                "then": {
+                  "properties": {
+                    "fields": { "$ref": "#/$defs/groupUpdateFields" },
+                    "repeat": { "items": { "$ref": "#/$defs/groupRepeatEntry" } }
+                  }
+                },
+                "else": { "required": ["fields"], "properties": { "fields": { "$ref": "#/$defs/groupCreateFields" } } }
               }
             },
             {
@@ -724,10 +760,14 @@
             {
               "if": { "properties": { "action": { "const": "create" }, "entity": { "const": "document" } } },
               "then": {
-                "properties": {
-                  "fields": { "$ref": "#/$defs/documentCreateFields" },
-                  "repeat": { "items": { "$ref": "#/$defs/documentRepeatEntry" } }
-                }
+                "if": { "required": ["repeat"] },
+                "then": {
+                  "properties": {
+                    "fields": { "$ref": "#/$defs/documentUpdateFields" },
+                    "repeat": { "items": { "$ref": "#/$defs/documentRepeatEntry" } }
+                  }
+                },
+                "else": { "required": ["fields"], "properties": { "fields": { "$ref": "#/$defs/documentCreateFields" } } }
               }
             },
             {
@@ -742,10 +782,14 @@
             {
               "if": { "properties": { "action": { "const": "create" }, "entity": { "const": "project" } } },
               "then": {
-                "properties": {
-                  "fields": { "$ref": "#/$defs/projectCreateFields" },
-                  "repeat": { "items": { "$ref": "#/$defs/projectRepeatEntry" } }
-                }
+                "if": { "required": ["repeat"] },
+                "then": {
+                  "properties": {
+                    "fields": { "$ref": "#/$defs/projectUpdateFields" },
+                    "repeat": { "items": { "$ref": "#/$defs/projectRepeatEntry" } }
+                  }
+                },
+                "else": { "required": ["fields"], "properties": { "fields": { "$ref": "#/$defs/projectCreateFields" } } }
               }
             },
             {
@@ -760,10 +804,14 @@
             {
               "if": { "properties": { "action": { "const": "create" }, "entity": { "const": "task" } } },
               "then": {
-                "properties": {
-                  "fields": { "$ref": "#/$defs/taskCreateFields" },
-                  "repeat": { "items": { "$ref": "#/$defs/taskRepeatEntry" } }
-                }
+                "if": { "required": ["repeat"] },
+                "then": {
+                  "properties": {
+                    "fields": { "$ref": "#/$defs/taskUpdateFields" },
+                    "repeat": { "items": { "$ref": "#/$defs/taskRepeatEntry" } }
+                  }
+                },
+                "else": { "required": ["fields"], "properties": { "fields": { "$ref": "#/$defs/taskCreateFields" } } }
               }
             },
             {

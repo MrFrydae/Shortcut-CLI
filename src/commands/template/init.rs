@@ -73,8 +73,12 @@ pub fn stl_instructions() -> String {
 
 ## STL (Shortcut Template Language) — Agent Instructions
 
-File: `.shortcut.yml` | YAML 1.0 | `version: 1` required
+Use `.shortcut.yml` or `.shortcut.json` with `version: 1`.
 Validate: `shortcut template validate <file>` | Run: `shortcut template run <file> --confirm` | Sync: `shortcut template sync <file> --confirm`
+
+Preview with `--dry-run` before applying. For repeated edits to the same resources,
+use sync from the first application and preserve the state file. Give each create
+an alias and each repeat entry and inline task a stable `key`.
 
 HEADER — prepend to every generated `.shortcut.yml`:
 ```yaml
@@ -95,7 +99,7 @@ ACTION×ENTITY MATRIX (Y=valid):
           story epic iter label obj  mile cat  grp  doc  proj task cmnt slink
 create      Y    Y    Y     Y    Y    Y    Y    Y    Y    Y    Y    -    -
 update      Y    Y    Y     Y    Y    Y    Y    Y    Y    Y    -    -    -
-delete      Y    Y    Y     Y    Y    Y    Y    -    Y    Y    Y    Y    Y
+delete      Y    Y    Y     Y    Y    Y    Y    -    Y    Y    Y    -    Y
 comment     Y    Y    -     -    -    -    -    -    -    -    -    -    -
 link        -    -    -     -    -    -    -    -    -    -    -    -    Y
 unlink      -    -    -     -    -    -    -    -    -    -    -    -    Y
@@ -104,19 +108,22 @@ uncheck     -    -    -     -    -    -    -    -    -    -    Y    -    -
 ```
 
 FIELDS (* = required on create):
-- story: `name*` description type owner owners state epic_id iteration_id project_id group_id estimate labels followers requested_by deadline custom_fields tasks comments story_links
-- epic: `name*` description state deadline owners followers requested_by labels objective_ids milestone_id group_id group_ids planned_start_date
+- story: `name*` description type owner owners state epic_id iteration_id project_id group_id estimate labels followers requested_by deadline custom_fields tasks comments story_links parent_story_id
+- epic: `name*` description state deadline size owners followers requested_by labels objective_ids milestone_id group_id group_ids planned_start_date
 - iteration: `name*` `start_date*` `end_date*` description followers labels group_ids
 - label: `name*` color description
 - objective: `name*` description categories
 - milestone: `name*` description categories state
 - category: `name*` color type description
 - group: `name*` description member_ids mention_name workflow_ids
-- document: `name*` content content_file
+- document: `name*` content content_file content_format
 - project: `name*` description team_id abbreviation color
 - task: `description*` story_id complete owners
 - comment: story_id epic_id text text_file
 - story_link: subject_id object_id verb
+
+Epic `size` accepts `small`, `medium`, `large`, or `xlarge`. A document's `name` becomes
+its title. Document content defaults to Markdown. Set `content_format: html` for HTML.
 
 `id` REQUIRED for: update, delete, comment, unlink, check, uncheck
 
@@ -163,9 +170,11 @@ operations:
       epic_id: $ref(my-epic)
       iteration_id: $ref(sprint)
     repeat:
-      - name: "Implement JWT rotation"
+      - key: jwt-rotation
+        name: "Implement JWT rotation"
         estimate: 5
-      - name: "Add rate limiting"
+      - key: rate-limiting
+        name: "Add rate limiting"
         estimate: 3
 
   - action: comment

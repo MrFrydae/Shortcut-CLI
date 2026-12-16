@@ -54,6 +54,7 @@ fn empty_interactive_args() -> shortcut_cli::commands::epic::CreateArgs {
         description: None,
         state: None,
         deadline: None,
+        size: None,
         owners: vec![],
         group_ids: vec![],
         labels: vec![],
@@ -70,6 +71,7 @@ fn wizard_minimal_fields() {
         MockAnswer::OptionalText(None),     // description
         MockAnswer::OptionalSelect(None),   // state
         MockAnswer::OptionalText(None),     // deadline
+        MockAnswer::OptionalSelect(None),   // size
         MockAnswer::MultiSelect(vec![]),    // owners
         MockAnswer::List(vec![]),           // labels
         MockAnswer::OptionalUuid(None),     // group_ids
@@ -109,6 +111,7 @@ fn wizard_all_fields() {
         MockAnswer::OptionalText(Some("Major release".into())), // description
         MockAnswer::OptionalSelect(Some("In Progress".into())), // state
         MockAnswer::OptionalText(Some("2025-12-31T00:00:00Z".into())), // deadline
+        MockAnswer::OptionalSelect(Some("large".into())),       // size
         MockAnswer::MultiSelect(vec!["@alice".into()]),         // owners
         MockAnswer::List(vec!["frontend".into()]),              // labels
         MockAnswer::OptionalUuid(Some(
@@ -132,6 +135,7 @@ fn wizard_all_fields() {
     .unwrap();
 
     assert_eq!(result.name.as_deref(), Some("Launch V2"));
+    assert_eq!(result.size.unwrap().to_string(), "large");
     assert_eq!(result.description.as_deref(), Some("Major release"));
     assert_eq!(result.state.as_deref(), Some("In Progress"));
     assert_eq!(result.deadline.as_deref(), Some("2025-12-31T00:00:00Z"));
@@ -153,6 +157,7 @@ fn wizard_abort() {
         MockAnswer::OptionalText(None),
         MockAnswer::OptionalSelect(None),
         MockAnswer::OptionalText(None),
+        MockAnswer::OptionalSelect(None),
         MockAnswer::MultiSelect(vec![]),
         MockAnswer::List(vec![]),
         MockAnswer::OptionalUuid(None),
@@ -191,6 +196,7 @@ fn wizard_pre_populated_fields_skip_prompts() {
 
     let mut args = make_create_args("CLI Epic");
     args.interactive = true;
+    args.size = Some("medium".parse().unwrap());
     args.owners = vec!["@alice".into()];
     let result = run_wizard(
         &args,
@@ -203,5 +209,6 @@ fn wizard_pre_populated_fields_skip_prompts() {
     .unwrap();
 
     assert_eq!(result.name.as_deref(), Some("CLI Epic"));
+    assert_eq!(result.size, args.size);
     assert_eq!(result.owners, vec!["@alice"]);
 }

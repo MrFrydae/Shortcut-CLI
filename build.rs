@@ -93,30 +93,34 @@ fn main() {
         }
     }
 
-    // Make `display_icon` optional in the `Profile` schema.
-    // The Shortcut API returns `null` for members without a custom icon,
-    // but the spec declares it as a required `$ref` to `Icon`.
-    // Removing it from `required` causes Progenitor to generate
-    // `Option<Icon>` and accept both `null` and missing values.
-    if let Some(required) = spec_value
-        .get_mut("components")
-        .and_then(|c| c.get_mut("schemas"))
-        .and_then(|s| s.get_mut("Profile"))
-        .and_then(|p| p.get_mut("required"))
-        .and_then(|r| r.as_array_mut())
-    {
-        required.retain(|v| v.as_str() != Some("display_icon"));
-    }
-
-    // Make `display_icon` optional in the `Group` schema (same issue as Profile).
-    if let Some(required) = spec_value
-        .get_mut("components")
-        .and_then(|c| c.get_mut("schemas"))
-        .and_then(|s| s.get_mut("Group"))
-        .and_then(|p| p.get_mut("required"))
-        .and_then(|r| r.as_array_mut())
-    {
-        required.retain(|v| v.as_str() != Some("display_icon"));
+    // The API may omit display icons. Also accept responses predating the
+    // newly required nullable fields. Progenitor otherwise rejects a missing
+    // field even when its value can be null.
+    for (schema, optional) in [
+        ("Profile", &["display_icon"][..]),
+        (
+            "Group",
+            &[
+                "display_icon",
+                "card_aging_mode",
+                "card_aging_threshold_days",
+                "creator_id",
+            ],
+        ),
+        (
+            "CustomField",
+            &["creator_id", "last_edited_at", "last_edited_by_id"],
+        ),
+        ("Epic", &["size"]),
+        ("EpicSlim", &["size"]),
+        ("EpicSearchResult", &["size"]),
+    ] {
+        if let Some(required) = spec_value
+            .pointer_mut(&format!("/components/schemas/{schema}/required"))
+            .and_then(|v| v.as_array_mut())
+        {
+            required.retain(|name| name.as_str().is_none_or(|name| !optional.contains(&name)));
+        }
     }
 
     // Fix PullRequestLabel `id` type.

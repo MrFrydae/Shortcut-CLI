@@ -8,7 +8,6 @@ use crate::commands::member;
 use crate::output::OutputConfig;
 
 use super::helpers::{resolve_epic_state_id, resolve_owners};
-use crate::out_println;
 
 #[derive(Args)]
 pub struct CreateArgs {
@@ -31,6 +30,10 @@ pub struct CreateArgs {
     /// The epic's deadline (RFC 3339 format, e.g. 2025-12-31T00:00:00Z)
     #[arg(long)]
     pub deadline: Option<String>,
+
+    /// Effort estimate (small, medium, large, xlarge)
+    #[arg(long)]
+    pub size: Option<api::types::CreateEpicSize>,
 
     /// Owner(s) by @mention_name or UUID (comma-separated)
     #[arg(long, value_delimiter = ',')]
@@ -63,8 +66,10 @@ pub async fn run(
     cache_dir: &Path,
     out: &OutputConfig,
 ) -> Result<(), Box<dyn Error>> {
-    let name_str = args.name.as_ref().ok_or("Name is required")?;
-    let name = name_str
+    let name = args
+        .name
+        .as_ref()
+        .ok_or("Name is required")?
         .parse::<api::types::CreateEpicName>()
         .map_err(|e| format!("Invalid name: {e}"))?;
 
@@ -118,89 +123,30 @@ pub async fn run(
         })
         .collect::<Result<_, _>>()?;
 
+    let body: api::types::CreateEpic = api::types::CreateEpic::builder()
+        .name(name)
+        .description(description)
+        .deadline(deadline)
+        .size(args.size)
+        .epic_state_id(resolved_state_id)
+        .owner_ids(owner_ids)
+        .follower_ids(follower_ids)
+        .requested_by_id(requested_by_id)
+        .labels(labels)
+        .group_ids(resolved_group_ids)
+        .objective_ids(args.objective_ids.clone())
+        .try_into()?;
+
     if out.is_dry_run() {
-        let mut body = serde_json::json!({ "name": name_str });
-        if let Some(desc) = &args.description {
-            body["description"] = serde_json::json!(desc);
-        }
-        if let Some(dl) = &args.deadline {
-            body["deadline"] = serde_json::json!(dl);
-        }
-        if let Some(state_id) = resolved_state_id {
-            body["epic_state_id"] = serde_json::json!(state_id);
-        }
-        if !owner_ids.is_empty() {
-            body["owner_ids"] = serde_json::json!(owner_ids);
-        }
-        if !follower_ids.is_empty() {
-            body["follower_ids"] = serde_json::json!(follower_ids);
-        }
-        if let Some(req_id) = &requested_by_id {
-            body["requested_by_id"] = serde_json::json!(req_id);
-        }
-        if !resolved_group_ids.is_empty() {
-            body["group_ids"] = serde_json::json!(resolved_group_ids);
-        }
-        if !args.labels.is_empty() {
-            body["labels"] = serde_json::json!(
-                args.labels
-                    .iter()
-                    .map(|n| serde_json::json!({"name": n}))
-                    .collect::<Vec<_>>()
-            );
-        }
-        if !args.objective_ids.is_empty() {
-            body["objective_ids"] = serde_json::json!(args.objective_ids);
-        }
         return out.dry_run_request("POST", "/api/v3/epics", Some(&body));
     }
 
-    let epic = client
-        .create_epic()
-        .body_map(|mut b| {
-            b = b.name(name);
-            if let Some(desc) = description {
-                b = b.description(Some(desc));
-            }
-            if let Some(dl) = deadline {
-                b = b.deadline(Some(dl));
-            }
-            if let Some(state_id) = resolved_state_id {
-                b = b.epic_state_id(Some(state_id));
-            }
-            if !owner_ids.is_empty() {
-                b = b.owner_ids(owner_ids);
-            }
-            if !follower_ids.is_empty() {
-                b = b.follower_ids(follower_ids);
-            }
-            if let Some(req_id) = requested_by_id {
-                b = b.requested_by_id(Some(req_id));
-            }
-            if !labels.is_empty() {
-                b = b.labels(labels);
-            }
-            if !resolved_group_ids.is_empty() {
-                b = b.group_ids(resolved_group_ids);
-            }
-            if !args.objective_ids.is_empty() {
-                b = b.objective_ids(args.objective_ids.clone());
-            }
-            b
-        })
-        .send()
-        .await
-        .map_err(|e| {
-            format!(
-                "Failed to create epic: {}",
-                crate::api::format_api_error(&e)
-            )
-        })?;
+    let epic = client.create_epic().body(body).send().await.map_err(|e| {
+        format!(
+            "Failed to create epic: {}",
+            crate::api::format_api_error(&e)
+        )
+    })?;
 
-    if out.is_quiet() {
-        out_println!(out, "{}", epic.id);
-        return Ok(());
-    }
-    out_println!(out, "Created epic {} - {}", epic.id, epic.name);
-    Ok(())
+    super::helpers::print_write_result(&epic, "Created", out)
 }

@@ -384,6 +384,7 @@ fn known_fields(entity: &Entity) -> &[&str] {
         Entity::Epic => &[
             "name",
             "description",
+            "size",
             "state",
             "deadline",
             "owners",
@@ -416,7 +417,7 @@ fn known_fields(entity: &Entity) -> &[&str] {
             "mention_name",
             "workflow_ids",
         ],
-        Entity::Document => &["name", "content", "content_file"],
+        Entity::Document => &["name", "content", "content_file", "content_format"],
         Entity::Project => &["name", "description", "team_id", "abbreviation", "color"],
         Entity::Task => &["story_id", "description", "complete", "owners"],
         Entity::Comment => &["story_id", "epic_id", "text", "text_file"],

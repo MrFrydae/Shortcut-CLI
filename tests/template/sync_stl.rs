@@ -598,3 +598,42 @@ operations:
         "Expected key validation error: {output}"
     );
 }
+
+#[tokio::test]
+async fn sync_preview_never_creates_state_or_replaces_saved_ids() {
+    let server = MockServer::start().await;
+    let tmp = tempfile::tempdir().unwrap();
+    let file = write_template(
+        &tmp,
+        include_str!("../../examples/release-brief.shortcut.yml"),
+    );
+    let client = api::client_with_token("test-token", &server.uri()).unwrap();
+    let args = sync_args(&file);
+    let path = state::default_state_path(&file);
+    let (out, _) = crate::support::make_dry_run_output();
+
+    template::run(&args, &client, tmp.path().to_owned(), &out)
+        .await
+        .unwrap();
+    assert!(!path.exists(), "first preview persisted placeholder IDs");
+
+    let mut existing = state::SyncState::new();
+    existing.resources.insert(
+        "rollout".into(),
+        state::ResourceState::Single {
+            entity: "epic".into(),
+            id: serde_json::json!(73),
+            tasks: None,
+        },
+    );
+    state::save_state(&existing, &path).unwrap();
+    let saved = std::fs::read(&path).unwrap();
+    let (out, buf) = crate::support::make_dry_run_output();
+    template::run(&args, &client, tmp.path().to_owned(), &out)
+        .await
+        .unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), saved);
+    let output = String::from_utf8(buf.lock().unwrap().clone()).unwrap();
+    assert!(output.contains("Tracking epic: sc-73"), "{output}");
+    assert!(server.received_requests().await.unwrap().is_empty());
+}

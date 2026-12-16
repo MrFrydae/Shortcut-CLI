@@ -39,6 +39,14 @@ pub fn run_wizard(
         prompter.prompt_optional_text("Deadline (RFC 3339, e.g. 2025-12-31T00:00:00Z)")?
     };
 
+    let size = match base.size {
+        Some(size) => Some(size),
+        None => prompter
+            .prompt_optional_select("Size", &["small", "medium", "large", "xlarge"])?
+            .map(|size| size.parse())
+            .transpose()?,
+    };
+
     let owners = if !base.owners.is_empty() {
         base.owners.clone()
     } else {
@@ -88,6 +96,7 @@ pub fn run_wizard(
         description,
         state,
         deadline,
+        size,
         owners,
         group_ids,
         labels,
