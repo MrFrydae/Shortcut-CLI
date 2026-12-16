@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="322" viewBox="0 0 840 322" role="img" aria-labelledby="title desc">
+  <title id="title">A Shortcut CLI session for a login bug</title>
+  <desc id="desc">Search for login, generate a branch name for story 482, then preview a two-point estimate without sending the update.</desc>
+  <defs>
+    <linearGradient id="surface" x2="1" y2="1">
+      <stop stop-color="#13233a"/>
+      <stop offset="1" stop-color="#0b1325"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#449f9b"/>
+      <stop offset=".55" stop-color="#465a78"/>
+      <stop offset="1" stop-color="#7660ba"/>
+    </linearGradient>
+    <style>
+      text { font-family: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 17px; fill: #f4f7fe; }
+      .sub { fill: #b4c6e1; }
+      .accent { fill: #60e5c1; font-weight: bold; }
+      .flag { fill: #b9b1ff; }
+      .value { fill: #ffcf8c; }
+      .small { font-size: 13px; letter-spacing: 1.4px; }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="838" height="320" rx="14" fill="url(#surface)" stroke="url(#edge)" stroke-width="1.5"/>
+  <g>
+    <circle cx="28" cy="24" r="5" fill="#fc887f"/>
+    <circle cx="46" cy="24" r="5" fill="#ffcf8c"/>
+    <circle cx="64" cy="24" r="5" fill="#60e5c1"/>
+    <text x="420" y="29" text-anchor="middle" class="small sub">shortcut  /  web-app</text>
+    <path d="M1 47h838" stroke="#344663"/>
+  </g>
+  <g xml:space="preserve">
+    <text x="26" y="81"><tspan class="accent">$</tspan> shortcut search stories <tspan class="value">"login"</tspan> <tspan class="flag">--format</tspan> <tspan class="value">'{id}  {name}'</tspan></text>
+    <text x="47" y="107" class="sub">482  Fix the login redirect</text>
+    <text x="26" y="148"><tspan class="accent">$</tspan> shortcut story branch <tspan class="flag">--id</tspan> <tspan class="value">482</tspan></text>
+    <text x="47" y="174" class="sub">bug/sc-482-fix-the-login-redirect</text>
+    <text x="26" y="215"><tspan class="accent">$</tspan> shortcut story update <tspan class="flag">--id</tspan> <tspan class="value">482</tspan> <tspan class="flag">--estimate</tspan> <tspan class="value">2</tspan> <tspan class="flag">--dry-run</tspan></text>
+    <text x="47" y="241" class="sub"><tspan class="accent">[dry-run]</tspan> PUT /api/v3/stories/482</text>
+    <text x="47" y="263" class="sub">{</text>
+    <text x="47" y="283" class="sub">  "estimate": <tspan class="value">2</tspan></text>
+    <text x="47" y="303" class="sub">}</text>
+  </g>
+</svg>

@@ -10,17 +10,17 @@ pub async fn run(
     client: &api::Client,
     out: &OutputConfig,
 ) -> Result<(), Box<dyn Error>> {
-    if out.is_dry_run() {
-        return out.dry_run_request::<serde_json::Value>(
-            "DELETE",
-            &format!("/api/v3/docs/{doc_id}/epics/{epic_id}"),
-            None,
-        );
-    }
-
     let doc_uuid: uuid::Uuid = doc_id
         .parse()
         .map_err(|e| format!("Invalid document UUID: {e}"))?;
+
+    if out.is_dry_run() {
+        return out.dry_run_request::<serde_json::Value>(
+            "DELETE",
+            &format!("/api/v3/documents/{doc_uuid}/epics/{epic_id}"),
+            None,
+        );
+    }
 
     client
         .unlink_document_from_epic()

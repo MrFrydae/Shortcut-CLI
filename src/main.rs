@@ -99,6 +99,10 @@ async fn main() {
                         }
                         Err(e) => Err(e.into()),
                     },
+                    Command::Health(args) => match api::authenticated_client(&store) {
+                        Ok(client) => commands::health::run(&args, &client, &output).await,
+                        Err(e) => Err(e.into()),
+                    },
                     Command::Iteration(args) => match api::authenticated_client(&store) {
                         Ok(client) => {
                             commands::iteration::run(&args, &client, root.cache_dir(), &output)

@@ -518,7 +518,7 @@
           }
         },
         "operationId": "createDoc",
-        "description": "Creates a new Doc. Supports markdown or HTML input via content_format parameter.",
+        "description": "Creates a new Doc. Supports markdown or HTML input via content_format parameter. WARNING: if content_format is not supplied, `content` input defaults to html.",
         "summary": "Create Doc"
       }
     },
@@ -538,7 +538,7 @@
           {
             "in": "query",
             "name": "content_format",
-            "description": "Format of the content to return. Defaults to 'markdown'. If 'html', includes HTML content in response.",
+            "description": "Default content_format: markdown. Format of the content to return. If 'html', includes HTML content in response.",
             "required": false,
             "schema": {
               "type": "string",
@@ -639,7 +639,7 @@
           }
         },
         "operationId": "updateDoc",
-        "description": "Updates an existing Doc's title and/or content. Supports markdown or HTML input via content_format parameter. When a document is updated: (1) If users are connected, SSE events notify them to refresh their view. (2) If no users are connected, CKEditor cache is flushed to ensure fresh content.",
+        "description": "Updates an existing Doc's title and/or content. Supports markdown or HTML input via content_format parameter. WARNING: if content_format is not supplied, `content` input defaults to html. When a document is updated: (1) For Tiptap-migrated docs, SSE events notify connected Tiptap clients to refresh. (2) For non-migrated docs, CKEditor cache is flushed and SSE events notify connected CKEditor users.",
         "summary": "Update Doc"
       },
       "delete": {
@@ -792,7 +792,7 @@
             "description": "Resource does not exist"
           },
           "422": {
-            "description": "**Either:** (1) Unprocessable **or** (2)  ",
+            "description": "Unprocessable",
             "content": {
               "application/json": {
                 "schema": {
@@ -1893,39 +1893,6 @@
         "operationId": "listEpicStories",
         "description": "Get a list of all Stories in an Epic.",
         "summary": "List Epic Stories"
-      }
-    },
-    "/api/v3/epics/{epic-public-id}/unlink-productboard": {
-      "post": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "epic-public-id",
-            "description": "The unique ID of the Epic.",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Schema mismatch"
-          },
-          "404": {
-            "description": "Resource does not exist"
-          },
-          "422": {
-            "description": "Unprocessable"
-          }
-        },
-        "operationId": "unlinkProductboardFromEpic",
-        "description": "This endpoint allows you to unlink a productboard epic.",
-        "summary": "Unlink Productboard from Epic"
       }
     },
     "/api/v3/external-link/stories": {
@@ -3501,27 +3468,6 @@
         "summary": "List Members"
       }
     },
-    "/api/v3/members/slim": {
-      "get": {
-        "responses": {
-          "200": {
-            "description": "Resource"
-          },
-          "400": {
-            "description": "Schema mismatch"
-          },
-          "404": {
-            "description": "Resource does not exist"
-          },
-          "422": {
-            "description": "Unprocessable"
-          }
-        },
-        "operationId": "listMembersSlim",
-        "description": "Returns minimal member data optimized for Korey integration. Includes only active (non-disabled) members.",
-        "summary": "List Members (slim)"
-      }
-    },
     "/api/v3/members/{member-public-id}": {
       "get": {
         "parameters": [
@@ -3600,6 +3546,7 @@
           }
         },
         "operationId": "listMilestones",
+        "deprecated": true,
         "description": "(Deprecated: Use 'List Objectives') List Milestones returns a list of all Milestones and their attributes.",
         "summary": "List Milestones"
       },
@@ -3646,6 +3593,7 @@
           }
         },
         "operationId": "createMilestone",
+        "deprecated": true,
         "description": "(Deprecated: Use 'Create Objective') Create Milestone allows you to create a new Milestone in Shortcut.",
         "summary": "Create Milestone"
       }
@@ -3686,6 +3634,7 @@
           }
         },
         "operationId": "getMilestone",
+        "deprecated": true,
         "description": "(Deprecated: Use 'Get Objective') Get Milestone returns information about a chosen Milestone.",
         "summary": "Get Milestone"
       },
@@ -3734,6 +3683,7 @@
           }
         },
         "operationId": "updateMilestone",
+        "deprecated": true,
         "description": "(Deprecated: Use 'Update Objective') Update Milestone can be used to update Milestone properties.",
         "summary": "Update Milestone"
       },
@@ -3765,6 +3715,7 @@
           }
         },
         "operationId": "deleteMilestone",
+        "deprecated": true,
         "description": "(Deprecated: Use 'Delete Objective') Delete Milestone can be used to delete any Milestone.",
         "summary": "Delete Milestone"
       }
@@ -3808,6 +3759,7 @@
           }
         },
         "operationId": "listMilestoneEpics",
+        "deprecated": true,
         "description": "(Deprecated: Use 'List Objective Epics') List all of the Epics within the Milestone.",
         "summary": "List Milestone Epics"
       }
@@ -4049,6 +4001,137 @@
         "operationId": "listObjectiveEpics",
         "description": "List all of the Epics within the Objective.",
         "summary": "List Objective Epics"
+      }
+    },
+    "/api/v3/objectives/{objective-public-id}/health": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "objective-public-id",
+            "description": "The unique ID of the Objective.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Schema mismatch"
+          },
+          "404": {
+            "description": "Resource does not exist"
+          },
+          "422": {
+            "description": "Unprocessable"
+          }
+        },
+        "operationId": "getObjectiveHealth",
+        "description": "Get the current health for the specified Objective.",
+        "summary": "Get Objective Health"
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "objective-public-id",
+            "description": "The unique ID of the Objective.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateObjectiveHealth"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Schema mismatch"
+          },
+          "404": {
+            "description": "Resource does not exist"
+          },
+          "422": {
+            "description": "Unprocessable"
+          }
+        },
+        "operationId": "createObjectiveHealth",
+        "description": "Create a new health status for the specified Objective.",
+        "summary": "Create Objective Health"
+      }
+    },
+    "/api/v3/objectives/{objective-public-id}/health-history": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "objective-public-id",
+            "description": "The unique ID of the Objective.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Health"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Schema mismatch"
+          },
+          "404": {
+            "description": "Resource does not exist"
+          },
+          "422": {
+            "description": "Unprocessable"
+          }
+        },
+        "operationId": "listObjectiveHealths",
+        "description": "List the history of health statuses for the specified Objective, most recent first.",
+        "summary": "List Objective Healths"
       }
     },
     "/api/v3/projects": {
@@ -6755,7 +6838,7 @@
             "type": "string"
           },
           "content_format": {
-            "description": "Format of the content being sent. Defaults to 'html'. If 'markdown', content will be converted to HTML for storage. Storage is always HTML; this parameter just tells us what format you're sending.",
+            "description": "Default content_format: html. Format of the content being sent. If 'markdown', content will be converted to HTML for storage. Storage is always HTML; this parameter just tells us what format you're sending.",
             "type": "string",
             "enum": [
               "markdown",
@@ -6854,6 +6937,17 @@
             "description": "The ID of the member that requested the epic.",
             "type": "string",
             "format": "uuid"
+          },
+          "size": {
+            "description": "The t-shirt size of the Epic for high-level effort estimation.",
+            "type": "string",
+            "enum": [
+              "small",
+              "xlarge",
+              "medium",
+              "large"
+            ],
+            "nullable": true
           },
           "epic_state_id": {
             "description": "The ID of the Epic State.",
@@ -7015,28 +7109,33 @@
             "description": "The description of the Group.",
             "type": "string"
           },
-          "member_ids": {
-            "description": "The Member ids to add to this Group.",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "uniqueItems": true
+          "card_aging_mode": {
+            "description": "The card aging mode for stories in this Group: \"gradual\" (fixed fade steps at 1, 2, and 4 weeks), \"immediate\", or \"off\" (explicitly disabled for this Group). Set to null to inherit the Workspace default.",
+            "type": "string",
+            "enum": [
+              "off",
+              "gradual",
+              "immediate"
+            ],
+            "nullable": true
           },
-          "workflow_ids": {
-            "description": "The Workflow ids to add to the Group.",
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          "name": {
-            "maxLength": 63,
+          "color": {
+            "pattern": "^#[a-fA-F0-9]{6}$",
+            "format": "css-color",
+            "description": "The color you wish to use for the Group in the system.",
             "minLength": 1,
-            "description": "The name of this Group.",
             "type": "string"
+          },
+          "card_aging_threshold_days": {
+            "description": "The number of days an in-progress Story can go without activity before it is considered stale. Required when card_aging_mode is \"immediate\"; not allowed otherwise.",
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "display_icon_id": {
+            "description": "The Icon id for the avatar of this Group.",
+            "type": "string",
+            "format": "uuid"
           },
           "mention_name": {
             "maxLength": 63,
@@ -7044,11 +7143,10 @@
             "description": "The mention name of this Group.",
             "type": "string"
           },
-          "color": {
-            "pattern": "^#[a-fA-F0-9]{6}$",
-            "format": "css-color",
-            "description": "The color you wish to use for the Group in the system.",
+          "name": {
+            "maxLength": 63,
             "minLength": 1,
+            "description": "The name of this Group.",
             "type": "string"
           },
           "color_key": {
@@ -7073,16 +7171,28 @@
               "turquoise"
             ]
           },
-          "display_icon_id": {
-            "description": "The Icon id for the avatar of this Group.",
-            "type": "string",
-            "format": "uuid"
+          "member_ids": {
+            "description": "The Member ids to add to this Group.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
+          },
+          "workflow_ids": {
+            "description": "The Workflow ids to add to the Group.",
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         },
         "additionalProperties": false,
         "required": [
-          "name",
-          "mention_name"
+          "mention_name",
+          "name"
         ]
       },
       "CreateIteration": {
@@ -7332,6 +7442,30 @@
         "additionalProperties": false,
         "required": [
           "name"
+        ]
+      },
+      "CreateObjectiveHealth": {
+        "x-doc-skip": true,
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "The health status of the Objective.",
+            "type": "string",
+            "enum": [
+              "At Risk",
+              "On Track",
+              "Off Track",
+              "No Health"
+            ]
+          },
+          "text": {
+            "description": "The description of the Health status.",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "status"
         ]
       },
       "CreateOrDeleteStoryReaction": {
@@ -8419,6 +8553,12 @@
               "type": "string"
             }
           },
+          "last_edited_by_id": {
+            "description": "The ID of the Member who last edited this CustomField or its values, or null when unknown.",
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
           "name": {
             "maxLength": 63,
             "minLength": 1,
@@ -8429,6 +8569,12 @@
             "description": "When true, the CustomFieldEnumValues may not be reordered.",
             "x-doc-skip": true,
             "type": "boolean"
+          },
+          "creator_id": {
+            "description": "The ID of the Member who created this CustomField, or null when unknown.",
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           },
           "updated_at": {
             "description": "The instant when this CustomField was last updated.",
@@ -8446,6 +8592,12 @@
             "items": {
               "$ref": "#/components/schemas/CustomFieldEnumValue"
             }
+          },
+          "last_edited_at": {
+            "description": "The instant of the last edit by a Member to this CustomField or its values, or null when unknown.",
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "field_type": {
             "description": "The type of Custom Field, eg. 'enum'.",
@@ -8476,9 +8628,12 @@
         "additionalProperties": false,
         "required": [
           "entity_type",
+          "last_edited_by_id",
           "name",
+          "creator_id",
           "updated_at",
           "id",
+          "last_edited_at",
           "field_type",
           "position",
           "enabled",
@@ -8921,6 +9076,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "size": {
+            "description": "The t-shirt size of the Epic for high-level effort estimation.",
+            "type": "string",
+            "nullable": true
+          },
           "epic_state_id": {
             "description": "The ID of the Epic State.",
             "type": "integer",
@@ -9056,6 +9216,7 @@
           "state",
           "milestone_id",
           "requested_by_id",
+          "size",
           "epic_state_id",
           "label_ids",
           "started_at_override",
@@ -9268,6 +9429,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "size": {
+            "description": "The t-shirt size of the Epic for high-level effort estimation.",
+            "type": "string",
+            "nullable": true
+          },
           "epic_state_id": {
             "description": "The ID of the Epic State.",
             "type": "integer",
@@ -9401,6 +9567,7 @@
           "state",
           "milestone_id",
           "requested_by_id",
+          "size",
           "epic_state_id",
           "label_ids",
           "started_at_override",
@@ -9586,6 +9753,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "size": {
+            "description": "The t-shirt size of the Epic for high-level effort estimation.",
+            "type": "string",
+            "nullable": true
+          },
           "epic_state_id": {
             "description": "The ID of the Epic State.",
             "type": "integer",
@@ -9716,6 +9888,7 @@
           "state",
           "milestone_id",
           "requested_by_id",
+          "size",
           "epic_state_id",
           "label_ids",
           "started_at_override",
@@ -9939,7 +10112,7 @@
         "type": "object",
         "properties": {
           "content_format": {
-            "description": "Format of the content to return. Defaults to 'markdown'. If 'html', includes HTML content in response.",
+            "description": "Default content_format: markdown. Format of the content to return. If 'html', includes HTML content in response.",
             "type": "string",
             "enum": [
               "markdown",
@@ -9969,6 +10142,16 @@
             "description": "A string description of this resource.",
             "type": "string"
           },
+          "card_aging_mode": {
+            "description": "The card aging mode for stories in this Group: \"gradual\" or \"immediate\". Null if card aging is off.",
+            "type": "string",
+            "enum": [
+              "off",
+              "gradual",
+              "immediate"
+            ],
+            "nullable": true
+          },
           "color": {
             "description": "The hex color to be displayed with the Group (for example, \"#ff0000\").",
             "pattern": "^#[a-fA-F0-9]{6}$",
@@ -9977,13 +10160,19 @@
             "type": "string",
             "nullable": true
           },
+          "card_aging_threshold_days": {
+            "description": "The number of days an in-progress Story can go without activity before it is considered stale.",
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
           "num_stories_started": {
             "description": "The number of stories assigned to the group which are in a started workflow state.",
             "type": "integer",
             "format": "int64"
           },
           "mention_name": {
-            "pattern": "^[a-z0-9\\-\\_\\.]+$",
+            "pattern": "^[a-z0-9._-]+$",
             "minLength": 1,
             "description": "The mention name of the Group.",
             "type": "string"
@@ -10028,6 +10217,12 @@
             "description": "The number of epics assigned to the group which are in the started workflow state.",
             "type": "integer",
             "format": "int64"
+          },
+          "creator_id": {
+            "description": "The ID of the Member who created this Group, or null when unknown.",
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           },
           "updated_at": {
             "description": "The last instant when this group was updated.",
@@ -10081,7 +10276,9 @@
           "description",
           "archived",
           "entity_type",
+          "card_aging_mode",
           "color",
+          "card_aging_threshold_days",
           "num_stories_started",
           "mention_name",
           "name",
@@ -10089,6 +10286,7 @@
           "color_key",
           "num_stories",
           "num_epics_started",
+          "creator_id",
           "updated_at",
           "num_stories_backlog",
           "id",
@@ -13503,6 +13701,11 @@
             "description": "The Member's username within the Organization.",
             "type": "string"
           },
+          "is_mentionable": {
+            "description": "For an Agent: whether it may be @-mentioned in comments and descriptions.",
+            "x-doc-skip": true,
+            "type": "boolean"
+          },
           "name": {
             "description": "The Member's name within the Organization.",
             "type": "string",
@@ -13528,6 +13731,11 @@
           },
           "is_owner": {
             "description": "A boolean indicating whether this profile is an owner at their associated organization.",
+            "type": "boolean"
+          },
+          "is_assignable": {
+            "description": "For an Agent: whether it may be set as an owner on Stories and Epics.",
+            "x-doc-skip": true,
             "type": "boolean"
           },
           "email_address": {
@@ -16382,7 +16590,7 @@
             "type": "string"
           },
           "content_format": {
-            "description": "Format of content. For input: specifies format of provided content (defaults to 'html'). For output: controls response format - 'markdown' (default) or 'html' to include HTML content.",
+            "description": "Default content_format: html. Format of content. For input: specifies format of provided content (defaults to 'html'). For output: controls response format - 'markdown' (default) or 'html' to include HTML content. Because output defaults to markdown, set 'markdown' when editing and writing back content you read from GET.",
             "type": "string",
             "enum": [
               "markdown",
@@ -16473,6 +16681,17 @@
             "description": "The ID of the member that requested the epic.",
             "type": "string",
             "format": "uuid"
+          },
+          "size": {
+            "description": "The t-shirt size of the Epic for high-level effort estimation.",
+            "type": "string",
+            "enum": [
+              "small",
+              "xlarge",
+              "medium",
+              "large"
+            ],
+            "nullable": true
           },
           "epic_state_id": {
             "description": "The ID of the Epic State.",
@@ -16570,7 +16789,7 @@
             "format": "uuid"
           },
           "external_id": {
-            "maxLength": 128,
+            "maxLength": 2048,
             "description": "An additional ID that you may wish to assign to the file.",
             "type": "string"
           }
@@ -16590,12 +16809,28 @@
             "type": "boolean",
             "nullable": true
           },
+          "card_aging_mode": {
+            "description": "The card aging mode for stories in this Group: \"gradual\" (fixed fade steps at 1, 2, and 4 weeks), \"immediate\", or \"off\" (explicitly disabled for this Group). Set to null to inherit the Workspace default.",
+            "type": "string",
+            "enum": [
+              "off",
+              "gradual",
+              "immediate"
+            ],
+            "nullable": true
+          },
           "color": {
             "description": "The color you wish to use for the Group in the system.",
             "pattern": "^#[a-fA-F0-9]{6}$",
             "format": "css-color",
             "minLength": 1,
             "type": "string",
+            "nullable": true
+          },
+          "card_aging_threshold_days": {
+            "description": "The number of days an in-progress Story can go without activity before it is considered stale. Required when card_aging_mode is \"immediate\"; not allowed otherwise.",
+            "type": "integer",
+            "format": "int64",
             "nullable": true
           },
           "display_icon_id": {

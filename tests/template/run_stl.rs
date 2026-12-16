@@ -80,6 +80,7 @@ async fn run_create_epic_then_story_with_ref() {
 
     Mock::given(method("POST"))
         .and(path("/api/v3/epics"))
+        .and(body_partial_json(serde_json::json!({"size": "medium"})))
         .respond_with(ResponseTemplate::new(201).set_body_json(&epic_response))
         .expect(1)
         .mount(&server)
@@ -101,6 +102,7 @@ operations:
     alias: my-epic
     fields:
       name: "Auth Hardening"
+      size: medium
   - action: create
     entity: story
     fields:
@@ -1037,4 +1039,125 @@ operations:
     let args = run_args(&file);
     let result = template::run(&args, &client, tmp.path().to_path_buf(), &out).await;
     assert!(result.is_ok(), "Expected ok, got: {result:?}");
+}
+
+#[tokio::test]
+async fn document_template_uses_title_and_explicit_content_formats() {
+    use wiremock::matchers::body_json;
+    let server = MockServer::start().await;
+    let tmp = tempfile::tempdir().unwrap();
+    let id = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    let url = format!("/api/v3/documents/{id}");
+    Mock::given(method("POST"))
+        .and(path("/api/v3/documents"))
+        .and(body_json(serde_json::json!({
+            "title": "Notes",
+            "content": "# First",
+            "content_format": "markdown",
+        })))
+        .respond_with(
+            ResponseTemplate::new(201)
+                .set_body_json(crate::support::doc_slim_json(id, Some("Notes"))),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("PUT"))
+        .and(path(&url))
+        .and(body_json(serde_json::json!({
+            "title": "Edited",
+            "content": "<h1>Second</h1>",
+            "content_format": "html",
+        })))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(crate::support::doc_json(
+                id,
+                Some("Edited"),
+                Some("# Second"),
+            )),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("DELETE"))
+        .and(path(&url))
+        .respond_with(ResponseTemplate::new(204))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let yaml = r##"
+version: 1
+operations:
+  - action: create
+    entity: document
+    alias: notes
+    fields:
+      name: Notes
+      content: "# First"
+  - action: update
+    entity: document
+    id: $ref(notes)
+    fields:
+      name: Edited
+      content: "<h1>Second</h1>"
+      content_format: html
+  - action: delete
+    entity: document
+    id: $ref(notes)
+"##;
+    let client = api::client_with_token("test-token", &server.uri()).unwrap();
+    let args = run_args(&write_template(&tmp, yaml));
+    template::run(&args, &client, tmp.path().to_owned(), &make_output())
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn release_brief_example_uses_the_created_epic_id() {
+    let server = MockServer::start().await;
+    let tmp = tempfile::tempdir().unwrap();
+    let file = write_template(
+        &tmp,
+        include_str!("../../examples/release-brief.shortcut.yml"),
+    );
+    let client = api::client_with_token("test-token", &server.uri()).unwrap();
+    let args = run_args_with_vars(&file, vec![("release".into(), "Passkeys".into())]);
+
+    Mock::given(method("POST"))
+        .and(path("/api/v3/epics"))
+        .and(body_partial_json(serde_json::json!({
+            "name": "Roll out Passkeys", "size": "medium"
+        })))
+        .respond_with(ResponseTemplate::new(201).set_body_json(full_epic_json(
+            73,
+            "Roll out Passkeys",
+            "",
+        )))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/v3/documents"))
+        .and(body_partial_json(serde_json::json!({
+            "title": "Passkeys release brief", "content_format": "markdown"
+        })))
+        .and(|req: &wiremock::Request| {
+            let body: serde_json::Value = req.body_json().unwrap();
+            body["content"]
+                .as_str()
+                .is_some_and(|s| s.contains("Tracking epic: sc-73\n"))
+        })
+        .respond_with(
+            ResponseTemplate::new(201).set_body_json(crate::support::doc_slim_json(
+                "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                Some("Passkeys release brief"),
+            )),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    template::run(&args, &client, tmp.path().to_owned(), &make_output())
+        .await
+        .unwrap();
 }

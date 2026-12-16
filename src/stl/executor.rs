@@ -738,6 +738,22 @@ async fn resolve_entity_fields(
         obj.insert("content".into(), serde_json::Value::String(content));
     }
 
+    // STL calls the document title "name". The API requires content on
+    // creation and assumes HTML unless the input format is explicit.
+    if *entity == Entity::Document {
+        if let Some(name) = obj.remove("name") {
+            obj.insert("title".into(), name);
+        }
+        if *action == Action::Create {
+            obj.entry("content")
+                .or_insert_with(|| serde_json::json!(""));
+        }
+        if obj.contains_key("content") {
+            obj.entry("content_format")
+                .or_insert_with(|| serde_json::json!("markdown"));
+        }
+    }
+
     // Resolve text_file → text (read file)
     if let Some(tf_val) = obj.remove("text_file")
         && let Some(path) = tf_val.as_str()
@@ -1104,6 +1120,7 @@ async fn dispatch_api_call(
             client
                 .delete_doc()
                 .doc_public_id(id)
+                .body_map(|b| b)
                 .send()
                 .await
                 .map_err(|e| api::format_api_error(&e))?;
@@ -1383,6 +1400,16 @@ pub async fn execute_sync(
 
     let mut results: HashMap<String, serde_json::Value> = HashMap::new();
 
+    // A preview needs working state for later references, but its synthetic IDs
+    // must never become targets for a future sync.
+    let persist_state = |state: &mut SyncState| -> Result<(), Box<dyn Error>> {
+        if !out.is_dry_run() {
+            state.touch();
+            super::state::save_state(state, state_path)?;
+        }
+        Ok(())
+    };
+
     // Seed results from existing state so $ref() works for already-synced resources
     for (alias, resource) in &state.resources {
         match resource {
@@ -1444,8 +1471,7 @@ pub async fn execute_sync(
                                 tasks: task_state,
                             },
                         );
-                        state.touch();
-                        super::state::save_state(state, state_path)?;
+                        persist_state(state)?;
 
                         results.insert(alias.clone(), response.clone());
                         op_results.push(OperationResult {
@@ -1509,8 +1535,7 @@ pub async fn execute_sync(
                                 tasks: existing_tasks,
                             },
                         );
-                        state.touch();
-                        super::state::save_state(state, state_path)?;
+                        persist_state(state)?;
 
                         results.insert(alias.clone(), response.clone());
                         op_results.push(OperationResult {
@@ -1583,8 +1608,7 @@ pub async fn execute_sync(
                                 },
                             );
                         }
-                        state.touch();
-                        super::state::save_state(state, state_path)?;
+                        persist_state(state)?;
 
                         // Update results for $ref
                         update_repeat_results(&mut results, alias, &state.resources);
@@ -1656,8 +1680,7 @@ pub async fn execute_sync(
                                 },
                             );
                         }
-                        state.touch();
-                        super::state::save_state(state, state_path)?;
+                        persist_state(state)?;
 
                         update_repeat_results(&mut results, alias, &state.resources);
                         op_results.push(OperationResult {
@@ -1731,8 +1754,7 @@ pub async fn execute_sync(
                         if !state.applied.contains(&key) {
                             state.applied.push(key);
                         }
-                        state.touch();
-                        super::state::save_state(state, state_path)?;
+                        persist_state(state)?;
 
                         op_results.push(OperationResult {
                             index: counter - 1,
@@ -1844,8 +1866,7 @@ pub async fn execute_sync(
                         }
                     }
                     state.resources.remove(alias);
-                    state.touch();
-                    super::state::save_state(state, state_path)?;
+                    persist_state(state)?;
 
                     op_results.push(OperationResult {
                         index: counter - 1,
@@ -1928,8 +1949,7 @@ pub async fn execute_sync(
                     {
                         entries.remove(key);
                     }
-                    state.touch();
-                    super::state::save_state(state, state_path)?;
+                    persist_state(state)?;
 
                     op_results.push(OperationResult {
                         index: counter - 1,
@@ -2095,7 +2115,10 @@ async fn execute_single_update(
                 out_println!(ctx.out, "  {}", pretty.replace('\n', "\n  "));
             }
         }
-        return Ok(dry_run_placeholder(&op.entity, ctx.counter));
+        return Ok(serde_json::json!({
+            "id": existing_id,
+            "entity_type": op.entity.to_string(),
+        }));
     }
 
     let response = dispatch_api_call(
@@ -2270,7 +2293,10 @@ async fn execute_entry_update(
                 out_println!(ctx.out, "  {}", pretty.replace('\n', "\n  "));
             }
         }
-        return Ok(dry_run_placeholder(&op.entity, ctx.counter));
+        return Ok(serde_json::json!({
+            "id": existing_id,
+            "entity_type": op.entity.to_string(),
+        }));
     }
 
     let response = dispatch_api_call(

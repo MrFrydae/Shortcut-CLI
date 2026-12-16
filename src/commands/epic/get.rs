@@ -13,6 +13,9 @@ pub async fn run(
     cache_dir: &Path,
     out: &OutputConfig,
 ) -> Result<(), Box<dyn Error>> {
+    if out.is_dry_run() {
+        return out.dry_run_request::<()>("GET", &format!("/api/v3/epics/{id}"), None);
+    }
     let epic = client
         .get_epic()
         .epic_public_id(id)
@@ -21,17 +24,15 @@ pub async fn run(
         .map_err(|e| format!("Failed to get epic: {}", crate::api::format_api_error(&e)))?;
 
     if out.is_machine_readable() {
-        let json = serde_json::json!({
-            "id": epic.id,
-            "name": epic.name,
-            "epic_state_id": epic.epic_state_id,
-            "description": epic.description,
-        });
-        out_println!(out, "{}", serde_json::to_string_pretty(&json)?);
+        out_println!(out, "{}", serde_json::to_string_pretty(&*epic)?);
         return Ok(());
     }
     if out.is_quiet() {
         out_println!(out, "{}", epic.id);
+        return Ok(());
+    }
+    if let Some(template) = out.format_template() {
+        out_println!(out, "{}", crate::output::format_template(template, &*epic)?);
         return Ok(());
     }
 
@@ -39,6 +40,9 @@ pub async fn run(
 
     out_println!(out, "{} - {}", epic.id, epic.name);
     out_println!(out, "  State:       {state_name}");
+    if let Some(size) = &epic.size {
+        out_println!(out, "  Size:        {size}");
+    }
     if let Some(dl) = &epic.deadline {
         out_println!(out, "  Deadline:    {}", dl.format("%Y-%m-%d"));
     }

@@ -62,12 +62,13 @@ async fn search_stories_empty() {
 
 #[tokio::test]
 async fn search_stories_with_pagination() {
-    let out = crate::support::make_output();
+    use shortcut_cli::output::{ColorMode, OutputConfig, OutputMode};
+    let (out, buf) = OutputConfig::with_buffer(OutputMode::Human, ColorMode::Never);
     let server = MockServer::start().await;
 
     let body = serde_json::json!({
         "data": [search_story_result_json(1, "Story One", "feature")],
-        "next": "cursor-abc123",
+        "next": "/api/v3/search/stories?query=story&next=a%2Bb%3D",
         "total": 50,
     });
 
@@ -83,5 +84,8 @@ async fn search_stories_with_pagination() {
         action: search::SearchAction::Stories(make_query("story")),
     };
     let result = search::run(&args, &client, &out).await;
-    assert!(result.is_ok());
+    result.unwrap();
+    let text = String::from_utf8(buf.lock().unwrap().clone()).unwrap();
+    assert!(text.contains("--next 'a+b='"));
+    assert!(!text.contains("/api/v3/"));
 }

@@ -1,9 +1,10 @@
 use std::error::Error;
 
-use crate::api;
+use crate::api::{self, types::SearchEntityTypesItem as Entity};
 use crate::output::OutputConfig;
 
 use super::SearchQueryArgs;
+use super::helpers::print_rows;
 use crate::out_println;
 
 pub async fn run(
@@ -24,11 +25,18 @@ pub async fn run(
 
     let mut req = client
         .search()
+        // Shortcut defaults to stories and epics when entity_types is absent.
+        .entity_types(vec![
+            Entity::Story,
+            Entity::Epic,
+            Entity::Iteration,
+            Entity::Objective,
+        ])
         .query(query)
         .page_size(args.page_size)
         .detail(detail);
-    if let Some(next) = &args.next {
-        req = req.next(next.clone());
+    if let Some(next) = args.next_token()? {
+        req = req.next(next);
     }
 
     let results = req
@@ -39,6 +47,22 @@ pub async fn run(
     if out.is_machine_readable() {
         let json = serde_json::to_string_pretty(&*results)?;
         out.write_str(format_args!("{json}"))?;
+        return Ok(());
+    }
+
+    if out.is_quiet() || out.is_format() {
+        if let Some(page) = &results.stories {
+            print_rows(&page.data, |item| item.id, out)?;
+        }
+        if let Some(page) = &results.epics {
+            print_rows(&page.data, |item| item.id, out)?;
+        }
+        if let Some(page) = &results.iterations {
+            print_rows(&page.data, |item| item.id, out)?;
+        }
+        if let Some(page) = &results.milestones {
+            print_rows(&page.data, |item| item.id, out)?;
+        }
         return Ok(());
     }
 

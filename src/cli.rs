@@ -69,6 +69,8 @@ pub enum Command {
     File(commands::file::FileArgs),
     /// Work with groups
     Group(commands::group::GroupArgs),
+    /// Read and record epic or objective health
+    Health(commands::health::HealthArgs),
     /// Work with iterations
     Iteration(commands::iteration::IterationArgs),
     /// Work with labels

@@ -4,6 +4,24 @@ use std::path::{Path, PathBuf};
 
 use crate::api;
 use crate::commands::member;
+use crate::output::{OutputConfig, OutputMode, format_template};
+
+pub(super) fn print_write_result(
+    epic: &api::types::Epic,
+    action: &str,
+    out: &OutputConfig,
+) -> Result<(), Box<dyn Error>> {
+    match &out.mode {
+        OutputMode::Json | OutputMode::Toon => {
+            out.writeln(format_args!("{}", serde_json::to_string_pretty(epic)?))
+        }
+        OutputMode::Quiet => out.writeln(format_args!("{}", epic.id)),
+        OutputMode::Format(template) => {
+            out.writeln(format_args!("{}", format_template(template, epic)?))
+        }
+        OutputMode::Human => out.writeln(format_args!("{action} epic {} - {}", epic.id, epic.name)),
+    }
+}
 
 pub async fn resolve_owners(
     owners: &[String],

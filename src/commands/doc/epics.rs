@@ -9,6 +9,13 @@ pub async fn run(id: &str, client: &api::Client, out: &OutputConfig) -> Result<(
         .parse()
         .map_err(|e| format!("Invalid document UUID: {e}"))?;
 
+    if out.is_dry_run() {
+        return out.dry_run_request::<()>(
+            "GET",
+            &format!("/api/v3/documents/{doc_id}/epics"),
+            None,
+        );
+    }
     let epics = client
         .list_document_epics()
         .doc_public_id(doc_id)

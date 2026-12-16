@@ -5,6 +5,9 @@ use crate::out_println;
 use crate::output::{OutputConfig, Table};
 
 pub async fn run(client: &api::Client, out: &OutputConfig) -> Result<(), Box<dyn Error>> {
+    if out.is_dry_run() {
+        return out.dry_run_request::<()>("GET", "/api/v3/documents", None);
+    }
     let docs = client.list_docs().send().await.map_err(|e| {
         format!(
             "Failed to list documents: {}",

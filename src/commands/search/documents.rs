@@ -4,7 +4,7 @@ use crate::api;
 use crate::output::OutputConfig;
 
 use super::SearchQueryArgs;
-use super::helpers::print_pagination;
+use super::helpers::{print_pagination, print_rows};
 use crate::out_println;
 
 pub async fn run(
@@ -21,8 +21,8 @@ pub async fn run(
         .search_documents()
         .title(title)
         .page_size(args.page_size);
-    if let Some(next) = &args.next {
-        req = req.next(next.clone());
+    if let Some(next) = args.next_token()? {
+        req = req.next(next);
     }
 
     let results = req.send().await.map_err(|e| {
@@ -38,11 +38,8 @@ pub async fn run(
         return Ok(());
     }
 
-    if out.is_quiet() {
-        for doc in &results.data {
-            out_println!(out, "{}", doc.id);
-        }
-        return Ok(());
+    if out.is_quiet() || out.is_format() {
+        return print_rows(&results.data, |item| item.id, out);
     }
 
     for doc in &results.data {
@@ -59,7 +56,5 @@ pub async fn run(
         results.total,
         results.next.as_deref(),
         out,
-    );
-
-    Ok(())
+    )
 }

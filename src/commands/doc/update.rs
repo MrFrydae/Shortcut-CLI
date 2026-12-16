@@ -26,8 +26,8 @@ pub struct UpdateArgs {
     #[arg(long)]
     pub content_file: Option<PathBuf>,
 
-    /// Content format: markdown or html
-    #[arg(long)]
+    /// Input format (default: markdown)
+    #[arg(long, value_parser = ["markdown", "html"])]
     pub content_format: Option<String>,
 }
 
@@ -57,43 +57,27 @@ pub async fn run(
         .transpose()
         .map_err(|e| format!("Invalid title: {e}"))?;
 
-    let content_format = args
-        .content_format
-        .as_ref()
-        .map(|f| f.parse::<api::types::UpdateDocContentFormat>())
-        .transpose()
-        .map_err(|e| format!("Invalid content format: {e}"))?;
-
+    if title.is_none() && content.is_none() {
+        return Err("Pass --title, --content, or --content-file to update a document".into());
+    }
+    let content_format = match args.content_format.as_deref() {
+        Some(fmt) => Some(fmt.parse()?),
+        None if content.is_some() => Some(api::types::UpdateDocContentFormat::Markdown),
+        None => None,
+    };
+    let body = api::types::UpdateDoc {
+        title,
+        content,
+        content_format,
+    };
     if out.is_dry_run() {
-        let mut body = serde_json::Map::new();
-        if let Some(title) = &args.title {
-            body.insert("title".into(), serde_json::json!(title));
-        }
-        if let Some(c) = &content {
-            body.insert("content".into(), serde_json::json!(c));
-        }
-        if let Some(fmt) = &args.content_format {
-            body.insert("content_format".into(), serde_json::json!(fmt));
-        }
-        let body = serde_json::Value::Object(body);
-        return out.dry_run_request("PUT", &format!("/api/v3/docs/{}", args.id), Some(&body));
+        return out.dry_run_request("PUT", &format!("/api/v3/documents/{doc_id}"), Some(&body));
     }
 
     let doc = client
         .update_doc()
         .doc_public_id(doc_id)
-        .body_map(|mut b| {
-            if let Some(title) = title {
-                b = b.title(Some(title));
-            }
-            if let Some(c) = content {
-                b = b.content(Some(c));
-            }
-            if let Some(fmt) = content_format {
-                b = b.content_format(Some(fmt));
-            }
-            b
-        })
+        .body(body)
         .send()
         .await
         .map_err(|e| {

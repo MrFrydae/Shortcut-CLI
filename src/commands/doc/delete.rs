@@ -10,10 +10,14 @@ pub async fn run(
     client: &api::Client,
     out: &OutputConfig,
 ) -> Result<(), Box<dyn Error>> {
+    let doc_id: uuid::Uuid = id
+        .parse()
+        .map_err(|e| format!("Invalid document UUID: {e}"))?;
+
     if out.is_dry_run() {
         return out.dry_run_request::<serde_json::Value>(
             "DELETE",
-            &format!("/api/v3/docs/{id}"),
+            &format!("/api/v3/documents/{doc_id}"),
             None,
         );
     }
@@ -21,10 +25,6 @@ pub async fn run(
     if !confirm {
         return Err("Deleting a document is irreversible. Pass --confirm to proceed.".into());
     }
-
-    let doc_id: uuid::Uuid = id
-        .parse()
-        .map_err(|e| format!("Invalid document UUID: {e}"))?;
 
     let doc = client
         .get_doc()
